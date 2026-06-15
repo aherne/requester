@@ -5,7 +5,7 @@ namespace Lucinda\URL\Cookies;
 /**
  * Encapsulates HTTP cookie operations
  */
-class Cookie
+final class Cookie
 {
     private string $name;
     private string $value;

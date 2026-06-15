@@ -4,12 +4,11 @@ namespace Lucinda\URL\Request;
 
 use Lucinda\URL\Cookies\Cookie;
 use Lucinda\URL\Connection\Single as Connection;
-use Lucinda\URL\Cookies\CookieHeader;
 
 /**
  * Encapsulates HTTP request headers to send
  */
-class Headers
+final class Headers
 {
     private const COVERED_HEADERS = [
         "if-modified-since"=>"setIfModifiedSince",
@@ -88,8 +87,7 @@ class Headers
      */
     public function addCookie(Cookie $cookie): void
     {
-        $cookieHeader = new CookieHeader();
-        $this->cookies[] = $cookieHeader->encrypt($cookie);
+        $this->cookies[] = $cookie->getName()."=".$cookie->getValue();
         $this->connection->setOption(CURLOPT_COOKIE, implode("; ", $this->cookies));
     }
 

@@ -2,12 +2,13 @@
 
 namespace Lucinda\URL\Connection;
 
-use Lucinda\URL\Response\Exception;
+use Lucinda\URL\Request\Exception as RequestException;
+use Lucinda\URL\Response\Exception as ResponseException;
 
 /**
  * Encapsulates a multi URL connection (enveloping curl_multi_* functions)
  */
-class Multi
+final class Multi
 {
     private \CurlMultiHandle $connection;
     /**
@@ -21,7 +22,11 @@ class Multi
      */
     public function __construct()
     {
-        $this->connection = \curl_multi_init();
+        $connection = \curl_multi_init();
+        if ($connection === false) {
+            throw new RequestException("Unable to initialize cURL multi handle");
+        }
+        $this->connection = $connection;
     }
 
     /**
@@ -43,8 +48,11 @@ class Multi
     public function add(Single $connection): void
     {
         $driver = $connection->getDriver();
-        \curl_multi_add_handle($this->connection, $connection->getDriver());
-        $this->children[(int) $driver] = $driver;
+        $status = \curl_multi_add_handle($this->connection, $driver);
+        if ($status !== CURLM_OK) {
+            throw new RequestException(\curl_multi_strerror($status), $status);
+        }
+        $this->children[\spl_object_id($driver)] = $driver;
     }
 
     /**
@@ -55,7 +63,23 @@ class Multi
      */
     public function setOption(int $curlMultiOpt, int|callable $value): void
     {
-        \curl_multi_setopt($this->connection, $curlMultiOpt, $value);
+        try {
+            $success = \curl_multi_setopt($this->connection, $curlMultiOpt, $value);
+        } catch (\TypeError|\ValueError $exception) {
+            throw new RequestException(
+                "Unable to set cURL multi option ".$curlMultiOpt.": ".$exception->getMessage(),
+                0,
+                $exception
+            );
+        }
+
+        if (!$success) {
+            $code = \curl_multi_errno($this->connection);
+            $message = $code === CURLM_OK
+                ? "Unable to set cURL multi option ".$curlMultiOpt
+                : \curl_multi_strerror($code);
+            throw new RequestException($message, $code);
+        }
     }
 
     /**
@@ -72,7 +96,7 @@ class Multi
     /**
      * Executes multi-connection and returns response body for each connection pooled
      *
-     * @throws Exception
+     * @throws ResponseException
      * @return array<int,string>
      */
     public function execute(): array
@@ -82,7 +106,7 @@ class Multi
         do {
             $status = curl_multi_exec($this->connection, $active);
             if ($status !== CURLM_OK) {
-                throw new Exception(curl_multi_strerror($status), curl_multi_errno($this->connection));
+                throw new ResponseException(curl_multi_strerror($status), curl_multi_errno($this->connection));
             }
             if ($active) {
                 curl_multi_select($this->connection);
@@ -93,9 +117,9 @@ class Multi
         $responses = [];
         while ($info = curl_multi_info_read($this->connection)) {
             if ($info["result"]!==CURLE_OK) {
-                throw new Exception(curl_multi_strerror($info["result"]), curl_multi_errno($this->connection));
+                throw new ResponseException(curl_strerror($info["result"]), $info["result"]);
             }
-            $key = (int) $info['handle'];
+            $key = \spl_object_id($info['handle']);
             $responses[$key] = $this->returnTransfer ? curl_multi_getcontent($this->children[$key]) : "";
         }
 

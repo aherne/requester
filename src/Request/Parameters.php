@@ -8,7 +8,7 @@ use Lucinda\URL\Connection\Single as Connection;
 /**
  * Encapsulates POST parameters to send in request
  */
-class Parameters
+final class Parameters
 {
     /**
      * @var array<string,mixed>

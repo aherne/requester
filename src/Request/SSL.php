@@ -8,7 +8,7 @@ use Lucinda\URL\Connection\Single as Connection;
 /**
  * Encapsulates SSL options to use in request
  */
-class SSL
+final class SSL
 {
     private Connection $connection;
 

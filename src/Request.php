@@ -10,6 +10,7 @@ use Lucinda\URL\Request\Headers;
 use Lucinda\URL\Request\SSL;
 use Lucinda\URL\Request\Method;
 use Lucinda\URL\Request\Parameters;
+use Lucinda\URL\Response\Headers as ResponseHeaders;
 
 /**
  * Encapsulates a GET HTTP/HTTPS request for any resource
@@ -21,7 +22,9 @@ class Request
     protected const COVERED_OPTIONS = [
         CURLOPT_URL=>"setURL",
         CURLOPT_POST=>"setMethod",
+        CURLOPT_HTTPGET=>"setMethod",
         CURLOPT_NOBODY=>"setMethod",
+        CURLOPT_UPLOAD=>"setMethod",
         CURLOPT_CUSTOMREQUEST=>"setMethod",
         CURLOPT_COOKIESESSION=>"setCookies",
         CURLOPT_COOKIEFILE=>"setCookies",
@@ -92,9 +95,16 @@ class Request
      */
     public function setMethod(Method $method): void
     {
+        $this->resetMethodOptions();
+
+        if (!in_array($method, [Method::POST, Method::PUT, Method::DELETE], true) && $this->isPOST) {
+            $this->connection->setOption(CURLOPT_POSTFIELDS, null);
+            $this->isPOST = false;
+        }
+
         switch ($method) {
         case Method::GET:
-            // do nothing
+            $this->connection->setOption(CURLOPT_HTTPGET, true);
             break;
         case Method::POST:
             $this->connection->setOption(CURLOPT_POST, true);
@@ -107,6 +117,14 @@ class Request
             break;
         }
         $this->method = $method;
+    }
+
+    protected function resetMethodOptions(): void
+    {
+        $this->connection->setOption(CURLOPT_POST, false);
+        $this->connection->setOption(CURLOPT_NOBODY, false);
+        $this->connection->setOption(CURLOPT_UPLOAD, false);
+        $this->connection->setOption(CURLOPT_CUSTOMREQUEST, null);
     }
 
     /**
@@ -202,16 +220,6 @@ class Request
     }
 
     /**
-     * Gets path to default (API-defined) certificate bundle
-     *
-     * @return string
-     */
-    protected function getDefaultCertificatePath(): string
-    {
-        return dirname(__DIR__).DIRECTORY_SEPARATOR."certificates".DIRECTORY_SEPARATOR."cacert.pem";
-    }
-
-    /**
      * Validates request and prepares it for being sent. Called already by "execute" method!
      *
      * @param  int $maxRedirectionsAllowed
@@ -223,24 +231,45 @@ class Request
     public function prepare(int $maxRedirectionsAllowed = 0, int $timeout = 300000): void
     {
         $this->validate();
+        $this->configureConnection($maxRedirectionsAllowed, $timeout, true);
+    }
 
-        if (str_starts_with($this->url, "https") && !$this->isSSL) {
-            $this->setSSL($this->getDefaultCertificatePath());
+    protected function configureConnection(
+        int $maxRedirectionsAllowed,
+        int $timeout,
+        bool $setReturnTransfer
+    ): void {
+        if ($maxRedirectionsAllowed < 0) {
+            throw new RequestException("Maximum redirections cannot be negative");
+        }
+        if ($timeout < 0) {
+            throw new RequestException("Connection timeout cannot be negative");
         }
 
-        // sets redirection policy
-        if ($maxRedirectionsAllowed==0) {
+        if ($this->isHTTPS()) {
+            // CAINFO is intentionally not set: libcurl uses its configured system trust store.
+            $this->connection->setOption(CURLOPT_SSL_VERIFYPEER, true);
+            $this->connection->setOption(CURLOPT_SSL_VERIFYHOST, 2);
+        }
+
+        if ($maxRedirectionsAllowed === 0) {
             $this->connection->setOption(CURLOPT_FOLLOWLOCATION, false);
+            $this->connection->setOption(CURLOPT_MAXREDIRS, 0);
         } else {
             $this->connection->setOption(CURLOPT_FOLLOWLOCATION, true);
             $this->connection->setOption(CURLOPT_MAXREDIRS, $maxRedirectionsAllowed);
         }
 
-        // sets return transfer
-        $this->connection->setOption(CURLOPT_RETURNTRANSFER, $this->returnTransfer);
+        if ($setReturnTransfer) {
+            $this->connection->setOption(CURLOPT_RETURNTRANSFER, $this->returnTransfer);
+        }
 
-        // sets connection timeout
         $this->connection->setOption(CURLOPT_CONNECTTIMEOUT_MS, $timeout);
+    }
+
+    protected function isHTTPS(): bool
+    {
+        return strtolower((string) parse_url($this->url, PHP_URL_SCHEME)) === "https";
     }
 
     /**
@@ -265,7 +294,7 @@ class Request
         }
 
         // validate SSL and sets certificate if missing
-        if (!str_starts_with($this->url, "https") && $this->isSSL) {
+        if (!$this->isHTTPS() && $this->isSSL) {
             throw new RequestException("URL requested doesn't require SSL!");
         }
     }
@@ -284,20 +313,9 @@ class Request
         $this->prepare($maxRedirectionsAllowed, $timeout);
 
         // registers response header processing
-        $headers = [];
+        $headers = new ResponseHeaders();
         if ($this->returnTransfer) {
-            $this->connection->setOption(
-                CURLOPT_HEADERFUNCTION,
-                function ($curl, $header) use (&$headers) {
-                    $position = strpos($header, ":");
-                    if ($position !== false) {
-                        $name = ucwords(trim(substr($header, 0, $position)), "-");
-                        $value = trim(substr($header, $position+1));
-                        $headers[$name] = $value;
-                    }
-                    return strlen($header);
-                }
-            );
+            $this->connection->setOption(CURLOPT_HEADERFUNCTION, [$headers, "handle"]);
         }
 
         // executes request
@@ -306,6 +324,6 @@ class Request
         $endTime = microtime(true);
 
         // split headers from body
-        return new Response($this->connection, $body, $headers, ($endTime-$startTime));
+        return new Response($this->connection, $body, $headers->getAll(), ($endTime-$startTime));
     }
 }

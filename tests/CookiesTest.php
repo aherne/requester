@@ -7,6 +7,7 @@ use Lucinda\UnitTest\Result;
 use Lucinda\URL\Cookies\Cookie;
 use Lucinda\URL\Cookies;
 use Lucinda\URL\Cookies\CookieFile;
+use Lucinda\URL\FileNotFoundException;
 
 class CookiesTest
 {
@@ -47,13 +48,25 @@ class CookiesTest
 
     public function setFileToRead()
     {
-        return new Result(true, "tested via write");
+        try {
+            $request = new Request(RECEIVER_HTTP);
+            (new Cookies($request->getConnection()))->setFileToRead(RECEIVER_FOLDER."/missing-cookies.txt");
+            return new Result(false, "missing cookie input file was accepted");
+        } catch (FileNotFoundException) {
+            return new Result(true, "tested missing cookie input file rejection");
+        }
     }
 
 
     public function setFileToWrite()
     {
-        return new Result(true, "tested via write");
+        try {
+            $request = new Request(RECEIVER_HTTP);
+            (new Cookies($request->getConnection()))->setFileToWrite(RECEIVER_FOLDER."/missing-cookie-jar.txt");
+            return new Result(false, "missing cookie output file was accepted");
+        } catch (FileNotFoundException) {
+            return new Result(true, "tested missing cookie output file rejection");
+        }
     }
 
     public function write()
@@ -86,12 +99,44 @@ class CookiesTest
 
     public function flushAll()
     {
-        return new Result(true, "tested via write");
+        file_put_contents($this->file, "");
+        $request = new Request(RECEIVER_HTTP);
+        $cookies = new Cookies($request->getConnection());
+        $cookies->setFileToWrite($this->file);
+        $cookies->write(new Cookie("flush", "value"));
+        $cookies->flushAll();
+        $contents = file_get_contents($this->file);
+        unlink($this->file);
+        return new Result(strpos($contents, "flush\tvalue") !== false, "tested cookie-jar flush");
     }
 
     public function reloadAll()
     {
-        return new Result(true, "tested via write");
+        $initialCookie = new Cookie("initial", "value");
+        $initialCookie->setDomain("127.0.0.1");
+        $initialCookie->setMaxAge(3600);
+        $cookieFile = new CookieFile();
+        file_put_contents($this->file, $cookieFile->encrypt($initialCookie).PHP_EOL);
+
+        $request = new Request(RECEIVER_HTTP);
+        $cookies = new Cookies($request->getConnection());
+        $cookies->setFileToRead($this->file);
+        $request->execute();
+
+        $reloadedCookie = new Cookie("reloaded", "value");
+        $reloadedCookie->setDomain("127.0.0.1");
+        $reloadedCookie->setMaxAge(3600);
+        file_put_contents($this->file, $cookieFile->encrypt($reloadedCookie).PHP_EOL, FILE_APPEND);
+        $cookies->reloadAll();
+        $request->execute();
+        $reloaded = $cookies->getAll();
+        unlink($this->file);
+
+        $reloadedNames = array_map(static fn (Cookie $item): string => $item->getName(), $reloaded);
+        return new Result(
+            in_array("initial", $reloadedNames, true) && in_array("reloaded", $reloadedNames, true),
+            "tested cookie-file reload"
+        );
     }
 
     public function deleteSession()

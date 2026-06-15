@@ -10,12 +10,12 @@ use Lucinda\URL\Request\Parameters;
 /**
  * Encapsulates a file upload via a POST/PUT HTTP/HTTPS request
  */
-class FileUpload extends Request
+final class FileUpload extends Request
 {
     private const ADDITIONAL_COVERED_OPTIONS = [
         CURLOPT_INFILE=>"setFile",
         CURLOPT_INFILESIZE=>"setFile",
-        CURLOPT_PUT=>"setMethod",
+        CURLOPT_UPLOAD=>"setMethod",
         CURLOPT_POSTFIELDS=>"setRaw",
         CURLOPT_BUFFERSIZE=>"setProgressHandler",
         CURLOPT_NOPROGRESS=>"setProgressHandler",
@@ -43,17 +43,10 @@ class FileUpload extends Request
      */
     public function setMethod(Method $method): void
     {
-        switch ($method) {
-        case Method::POST:
-            $this->connection->setOption(CURLOPT_POST, true);
-            break;
-        case Method::PUT:
-            $this->connection->setOption(CURLOPT_PUT, true);
-            break;
-        default:
+        if (!in_array($method, [Method::POST, Method::PUT], true)) {
             throw new RequestException("Unsupported request method: ".$method->value);
         }
-        $this->method = $method;
+        parent::setMethod($method);
     }
 
     /**
@@ -67,7 +60,11 @@ class FileUpload extends Request
         if (!file_exists($path)) {
             throw new FileNotFoundException($path);
         }
-        $this->fileHandle = fopen($path, "r");
+        $fileHandle = fopen($path, "r");
+        if ($fileHandle === false) {
+            throw new RequestException("Unable to open upload source: ".$path);
+        }
+        $this->fileHandle = $fileHandle;
         $this->connection->setOption(CURLOPT_INFILE, $this->fileHandle);
         $this->connection->setOption(CURLOPT_INFILESIZE, filesize($path));
     }
@@ -90,7 +87,9 @@ class FileUpload extends Request
      */
     public function setCustomOption(int $curlopt, $value): void
     {
-        if (isset(self::ADDITIONAL_COVERED_OPTIONS[$curlopt])) {
+        if ($this->isProgressFunctionOption($curlopt)) {
+            throw new RequestException("Option already covered by setProgressHandler method!");
+        } elseif (isset(self::ADDITIONAL_COVERED_OPTIONS[$curlopt])) {
             throw new RequestException("Option already covered by ".self::ADDITIONAL_COVERED_OPTIONS[$curlopt]." method!");
         } elseif (isset(self::COVERED_OPTIONS[$curlopt])) {
             throw new RequestException("Option already covered by ".self::COVERED_OPTIONS[$curlopt]." method!");
@@ -108,11 +107,25 @@ class FileUpload extends Request
         $this->connection->setOption(CURLOPT_BUFFERSIZE, $progressHandler->getBufferSize());
         $this->connection->setOption(CURLOPT_NOPROGRESS, false);
         $this->connection->setOption(
-            CURLOPT_PROGRESSFUNCTION,
+            $this->getProgressFunctionOption(),
             function ($curl, int $downloadSize, int $downloaded, int $uploadSize, int $uploaded) use ($progressHandler) {
                 $progressHandler->handle($uploadSize, $uploaded);
+                return 0;
             }
         );
+    }
+
+    private function getProgressFunctionOption(): int
+    {
+        return defined("CURLOPT_XFERINFOFUNCTION")
+            ? constant("CURLOPT_XFERINFOFUNCTION")
+            : CURLOPT_PROGRESSFUNCTION;
+    }
+
+    private function isProgressFunctionOption(int $curlopt): bool
+    {
+        return $curlopt === CURLOPT_PROGRESSFUNCTION
+            || (defined("CURLOPT_XFERINFOFUNCTION") && $curlopt === constant("CURLOPT_XFERINFOFUNCTION"));
     }
 
     /**

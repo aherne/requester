@@ -5,7 +5,7 @@ namespace Lucinda\URL\Cookies;
 /**
  * Encapsulates cookie encryption/decryption for CURLOPT_COOKIEFILE and CURLOPT_COOKIEJAR files
  */
-class CookieFile implements CookieParser
+final class CookieFile implements CookieParser
 {
     /**
      * {@inheritDoc}
@@ -14,15 +14,24 @@ class CookieFile implements CookieParser
      */
     public function encrypt(Cookie $cookie): string
     {
-        $options = [];
-        $options[] = ($cookie->getDomain()??"localhost").($cookie->isSecuredByHttpHeaders() ? "#HttpOnly_" : "");
-        $options[] = $cookie->isSubdomainsIncluded() ? "TRUE" : "FALSE";
-        $options[] = $cookie->getPath();
-        $options[] = $cookie->isSecuredByHttps() ? "TRUE" : "FALSE";
-        $options[] = $cookie->getMaxAge();
-        $options[] = $cookie->getName();
-        $options[] = $cookie->getValue();
-        return implode("\t", $options);
+        $domain = $cookie->getDomain() ?: "localhost";
+        if ($cookie->isSecuredByHttpHeaders()) {
+            $domain = "#HttpOnly_".$domain;
+        }
+
+        $expiresAt = $cookie->getMaxAge() === 0 ? 0 : time()+$cookie->getMaxAge();
+        return implode(
+            "\t",
+            [
+                $domain,
+                $cookie->isSubdomainsIncluded() ? "TRUE" : "FALSE",
+                $cookie->getPath(),
+                $cookie->isSecuredByHttps() ? "TRUE" : "FALSE",
+                $expiresAt,
+                $cookie->getName(),
+                $cookie->getValue()
+            ]
+        );
     }
 
     /**
@@ -33,20 +42,29 @@ class CookieFile implements CookieParser
     public function decrypt(string $cookie): Cookie
     {
         $parts = explode("\t", $cookie);
-        $cookie = new Cookie($parts[5], $parts[6]);
-        if (stripos($parts[0], "#HttpOnly_")) {
-            $cookie->setDomain(str_replace("#HttpOnly_", "", $parts[0]));
-            $cookie->setSubdomainsIncluded($parts[1]=="TRUE");
-            $cookie->setSecuredByHTTPheaders();
-        } else {
-            $cookie->setDomain($parts[0]);
-            $cookie->setSubdomainsIncluded($parts[1]=="TRUE");
+        if (count($parts) !== 7) {
+            throw new \InvalidArgumentException("Invalid Netscape cookie entry");
         }
-        $cookie->setPath($parts[2]);
-        if ($parts[3] == "TRUE") {
-            $cookie->setSecuredByHTTPs();
+
+        $domain = $parts[0];
+        $isHttpOnly = str_starts_with($domain, "#HttpOnly_");
+        if ($isHttpOnly) {
+            $domain = substr($domain, strlen("#HttpOnly_"));
         }
-        $cookie->setMaxAge((int) $parts[4]);
-        return $cookie;
+
+        $cookieObject = new Cookie($parts[5], $parts[6]);
+        $cookieObject->setDomain($domain);
+        $cookieObject->setSubdomainsIncluded(strtoupper($parts[1]) === "TRUE");
+        $cookieObject->setPath($parts[2]);
+        if (strtoupper($parts[3]) === "TRUE") {
+            $cookieObject->setSecuredByHTTPs();
+        }
+        if ($isHttpOnly) {
+            $cookieObject->setSecuredByHTTPheaders();
+        }
+
+        $expiresAt = (int) $parts[4];
+        $cookieObject->setMaxAge($expiresAt === 0 ? 0 : $expiresAt-time());
+        return $cookieObject;
     }
 }

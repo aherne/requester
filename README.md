@@ -1,247 +1,317 @@
 # Lucinda URL Requester
 
-Table of contents:
+Lightweight, object-oriented HTTP client built directly on PHP's cURL extension.
+It supports single requests, concurrent requests, shared cURL state, file
+transfers, cookies, proxies, custom TLS configuration, and transfer progress.
 
-- [About](#about)
-- [Running Single Requests](#running-single-requests)
-    - [File Uploading](#file-uploading)
-    - [File Downloading](#file-downloading)
-- [Running Multiple Asynchronous Requests](#running-multiple-asynchronous-requests)
-- [Running Cookie Sharing Synchronous Requests](#running-cookie-sharing-synchronous-requests)
-    - [Working With HTTP Cookies](#working-with-http-cookies)
-- [Working With Responses](#working-with-responses)
-- [Examples](#examples)
-  - [HTTP GET Request](#http-get-request)
-  - [HTTP POST Request](#http-post-request)
-  - [HTTP PUT Request](#http-put-request)
-  - [HTTP DELETE Request](#http-delete-request)
-- [Error Handling](#error-handling)
+## Requirements
 
-## About
+- PHP 8.1 or newer
+- `ext-curl`
+- Composer
 
-This API is a light weight cURL wrapper aimed at completely hiding chaotic native library underneath through a full featured OOP layer that is easy and logical to work with. It is built as an antithesis of Guzzle, the "industry standard" today, by being:
+## Installation
 
-- **self-reliant**: unlike Guzzle, which has no less than 40 dependencies, it depends only on 1 library for unit testing
-- **very simple**: each class is designed to cover an aspect of a URL request and response processing, but only a limited number are relevant for developers
-- **very fast**: all code inside is developed on "less is more" paradigm: no over abstraction, no line of code more than strictly needed
-
-Library is 99% unit tested (some areas of cURL functionality have zero documentation), fully PSR-4 compliant, only requiring PHP8.1+ interpreter and cURL extension. For installation you just need to write this in console:
-
-```console
+```bash
 composer require lucinda/requester
 ```
 
-Then use one of main classes provided:
+All public classes use the `Lucinda\URL` namespace.
 
-- [Lucinda\URL\Request](https://github.com/aherne/requester/blob/master/src/Request.php): encapsulates a single HTTP/HTTPs request over cURL (covering curl_* functions)
-    - [Lucinda\URL\FileUpload](https://github.com/aherne/requester/blob/master/src/FileUpload.php): specializes [Lucinda\URL\Request](https://github.com/aherne/requester/blob/master/src/Request.php) for file upload
-    - [Lucinda\URL\FileDownload](https://github.com/aherne/requester/blob/master/src/FileDownload.php): specializes [Lucinda\URL\Request](https://github.com/aherne/requester/blob/master/src/Request.php) for file download
-- [Lucinda\URL\MultiRequest](https://github.com/aherne/requester/blob/master/src/MultiRequest.php): encapsulates simultaneous multi HTTP/HTTPs requests over cURL (covering curl_multi_* functions)
-- [Lucinda\URL\SharedRequest](https://github.com/aherne/requester/blob/master/src/SharedRequest.php): encapsulates multi HTTP/HTTPs requests able to share cookies/session over cURL (covering curl_share_* functions)
-
-Each of above classes branches through its methods to deeper classes that become relevant depending on the complexity of request. The end result of every request is a [Lucinda\URL\Response](https://github.com/aherne/requester/blob/master/src/Response.php) object, encapsulating all response information (headers, body, status).
-
-## Running single requests
-
-Performing a single HTTPs request is as simple as this:
+## Quick Start
 
 ```php
-$request = new Lucinda\URL\Request("https://www.lucinda-framework.com");
+<?php
+
+use Lucinda\URL\Request;
+
+$request = new Request("https://example.com");
+$response = $request->execute();
+
+echo $response->getStatusCode();
+echo $response->getBody();
+```
+
+`Request` uses `GET` by default. `execute()` returns a `Response` for any HTTP
+response, including 4xx and 5xx statuses. Transport and request-configuration
+failures throw exceptions.
+
+## Requests
+
+### Methods and Bodies
+
+```php
+use Lucinda\URL\Request;
+use Lucinda\URL\Request\Method;
+
+$request = new Request("https://example.com/users");
+$request->setMethod(Method::POST);
+$request->setParameters([
+    "name" => "Alice",
+    "email" => "alice@example.com",
+]);
+
 $response = $request->execute();
 ```
 
-This automatically sends target host embedded CAINFO certificate along with URL in order to establish a TLS connection then receives a [Lucinda\URL\Response](https://github.com/aherne/requester/blob/master/src/Response.php) object. The class in charge of single requests is [Lucinda\URL\Request](https://github.com/aherne/requester/blob/master/src/Request.php), defining following public methods:
-
-| Method            | Arguments                                                                                                    | Returns | Description                                                                                                                                                                                                                                                                                                                                                                                                        |
-|-------------------|--------------------------------------------------------------------------------------------------------------| --- |--------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
-| __construct       | ?string $url = null                                                                                          | void | Opens a cURL handle and optionally sets target URL                                                                                                                                                                                                                                                                                                                                                                 |
-| setURL            | string $url                                                                                                  | void | Manually sets request URL<br/><small>Throws [Lucinda\URL\RequestException](https://github.com/aherne/requester/blob/master/src/RequestException.php) if url is invalid</small>                                                                                                                                                                                                                                     |
-| setMethod         | [Lucinda\URL\Request\Method](https://github.com/aherne/requester/blob/master/src/Request/Method.php) $method | void | Sets request method as one of [Lucinda\URL\Request\Method](https://github.com/aherne/requester/blob/master/src/Request/Method.php) enum values otherwise assumes GET!<br/><small>Throws [Lucinda\URL\RequestException](https://github.com/aherne/requester/blob/master/src/RequestException.php) if request method is invalid</small>                                                                              |
-| setParameters     | array $parameters = []                                                                                       | [Lucinda\URL\Request\Parameters](https://github.com/aherne/requester/blob/master/src/Request/Parameters.php) | Sets POST request parameters directly (by key and value) or delegates to specialized class.                                                                                                                                                                                                                                                                                                                        |
-| setRaw            | string $body                                                                                                 | void | Sets binary request parameters, available if request method is POST / GET / DELETE!<br/>                                                                                                                                                                                                                                                                                                                           |
-| setHeaders        | void                                                                                                         | [Lucinda\URL\Request\Headers](https://github.com/aherne/requester/blob/master/src/Request/Headers.php) | Sets request headers by delegating to specialized class                                                                                                                                                                                                                                                                                                                                                            |
-| setSSL            | string $certificateAuthorityBundlePath                                                                       | [Lucinda\URL\Request\SSL](https://github.com/aherne/requester/blob/master/src/Request/SSL.php) | Sets custom certificate authority bundle to use in SSL requests and delegates to specialized class.<br/><small>If not used, API will employ embedded **cacert.pem** file downloaded from [official site](https://curl.haxx.se/ca/cacert.pem)</small>!                                                                                                                                                              |
-| setCustomOption   | int $curlopt,<br/>mixed $value                                                                               | void | Sets a custom CURLOPT_* request option not covered by API already.<br/><small>Throws [Lucinda\URL\RequestException](https://github.com/aherne/requester/blob/master/src/RequestException.php) if option is already covered.</small>                                                                                                                                                                                |
-| setReturnTransfer | bool $returnTransfer                                                                                                           | void                                                                                      | Sets whether or not response body should be return (default **TRUE** if method not used)                                                                                                                                                                                                                                                                                                                                                                             |
-| execute           | int $maxRedirectionsAllowed = 0,<br/>int $timeout = 300000                                                   | [Lucinda\URL\Response](https://github.com/aherne/requester/blob/master/src/Response.php) | Executes request and produces a response.<br/><small>Throws [Lucinda\URL\RequestException](https://github.com/aherne/requester/blob/master/src/RequestException.php) if invalid request options combination was found.<br/>Throws [Lucinda\URL\ResponseException](https://github.com/aherne/requester/blob/master/src/ResponseException.php) if response retrieval failed (eg: response exceeded timeout).</small> |
-
-### File Uploading
-
-API comes with [Lucinda\URL\Request](https://github.com/aherne/requester/blob/master/src/Request.php) extensions specifically designed for file upload. To upload a file you must use [Lucinda\URL\FileUpload](https://github.com/aherne/requester/blob/master/src/FileUpload.php), which comes with following additional public methods:
-
-| Method | Arguments                                                                                                                 | Returns | Description |
-| --- |---------------------------------------------------------------------------------------------------------------------------| --- | --- |
-| __destruct | void                                                                                                                      | void | Closes file handles created by setFile method below |
-| setMethod | [Lucinda\URL\Request\Method](https://github.com/aherne/requester/blob/master/src/Request/Method.php) $method              | void | Specializes parent method to only allow POST and PUT requests |
-| setFile | string $path                                                                                                              | void | Sets absolute location of file to upload, available if request method is PUT!<br/><small>Throws [Lucinda\URL\FileNotFoundException](https://github.com/aherne/requester/blob/master/src/FileNotFoundException.php) if file isn't found.</small> |
-| setRaw | string $body                                                                                                              | void | Sets binary body of file to upload, available if request method is POST!<br/> |
-| setProgressHandler | [Lucinda\URL\Request\Progress](https://github.com/aherne/requester/blob/master/src/Request/Progress.php) $progressHandler | void | Sets handle to use in tracking upload progress. |
-| execute | int $maxRedirectionsAllowed = 0,<br/>int $timeout = 300000                                                                | [Lucinda\URL\Response](https://github.com/aherne/requester/blob/master/src/Response.php) | Uploads file, updating response status accordingly. |
-
-Example (uploads LOCAL_FILE_PATH to REMOTE_FILE_PATH):
+For an encoded or binary body, use `setRaw()`:
 
 ```php
-$request = new Lucinda\URL\FileUpload(REMOTE_FILE_PATH);
-$request->setMethod(Lucinda\URL\Request\Method::PUT);
-$request->setFile(LOCAL_FILE_PATH);
-$request->execute();
-```
-### File Downloading
-
-API comes with [Lucinda\URL\Request](https://github.com/aherne/requester/blob/master/src/Request.php) extensions specifically designed for file download. To download a file you must use [Lucinda\URL\FileDownload](https://github.com/aherne/requester/blob/master/src/FileDownload.php), which comes with following additional public methods:
-
-| Method | Arguments                                                                                                                 | Returns | Description |
-| --- |---------------------------------------------------------------------------------------------------------------------------| --- | --- |
-| setMethod | [Lucinda\URL\Request\Method](https://github.com/aherne/requester/blob/master/src/Request/Method.php) $method              | void | Specializes parent method to only allow GET requests |
-| setFile | string $path                                                                                                              | void | Sets absolute location where file will be downloaded (incl. file name and extension)!<br/><small>Using this method is **mandatory**!</small> |
-| setProgressHandler | [Lucinda\URL\Request\Progress](https://github.com/aherne/requester/blob/master/src/Request/Progress.php) $progressHandler | void | Sets handle to use in tracking download progress. |
-| execute | int $maxRedirectionsAllowed = 0,<br/>int $timeout = 300000                                                                | [Lucinda\URL\Response](https://github.com/aherne/requester/blob/master/src/Response.php) | Downloads file, updating response status accordingly. |
-
-Example (downloads REMOTE_FILE_PATH into LOCAL_FILE_PATH):
-
-```php
-$request = new Lucinda\URL\FileDownload(REMOTE_FILE_PATH);
-$request->setMethod(Lucinda\URL\Request\Method::GET);
-$request->setFile(LOCAL_FILE_PATH);
-$request->execute();
+$request->setMethod(Method::PUT);
+$request->setRaw(json_encode(["enabled" => true], JSON_THROW_ON_ERROR));
+$request->setHeaders()->addCustomHeader("Content-Type", "application/json");
 ```
 
-## Running multiple asynchronous requests
+Supported methods are `GET`, `POST`, `PUT`, `DELETE`, `HEAD`, `OPTIONS`,
+`CONNECT`, `TRACE`, and `PATCH`.
 
-Performing multiple requests at once it is no less simple:
+### Query Parameters
+
+Query parameters can be included in the URL directly:
 
 ```php
-$multiRequest = new Lucinda\URL\MultiRequest(Lucinda\URL\Request\Pipelining::HTTP2);
-$multiRequest->add(new Lucinda\URL\Request("https://www.lucinda-framework.com/news"));
-$multiRequest->add(new Lucinda\URL\Request("https://www.lucinda-framework.com/tutorials"));
-$responses = $multiRequest->execute();
+$request = new Request("https://example.com/search?q=php&page=2");
 ```
 
-This executes two requests simultaneously using HTTP2 pipelining and receives a Response object array. The class in charge of single requests is [Lucinda\URL\MultiRequest](https://github.com/aherne/requester/blob/master/src/MultiRequest.php), defining following public methods:
-
-| Method | Arguments                                                                                                                      | Returns                                                                                   | Description                                                                                                                                                                                                                                                                                                                                                                                                                                                          |
-| --- |--------------------------------------------------------------------------------------------------------------------------------|-------------------------------------------------------------------------------------------|----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
-| __construct | [Lucinda\URL\Request\Pipelining](https://github.com/aherne/requester/blob/master/src/Request/Pipelining.php) $pipeliningOption | void                                                                                      | Initiates a multi URL connection based on one of enum values                                                                                                                                                                                                                                                                                                                                                                                                         |
-| add | Request $request                                                                                                               | void                                                                                      | Adds request to execution pool.                                                                                                                                                                                                                                                                                                                                                                                                                                      |
-| setCustomOption | int $curlMultiOpt,<br/>mixed $value                                                                                            | void                                                                                      | Sets a custom CURLMOPT_* request option not covered by API already.<br/><small>Throws [Lucinda\URL\RequestException](https://github.com/aherne/requester/blob/master/src/RequestException.php) if option is already covered                                                                                                                                                                                                                                          |
-| setReturnTransfer | bool $returnTransfer                                                                                                           | void                                                                                      | Sets whether or not response body should be return (default **TRUE** if method not used)                                                                                                                                                                                                                                                                                                                                                                             |
-| execute | bool $returnTransfer = true,<br/>int $maxRedirectionsAllowed = 0,<br/>int $timeout = 300000                                    | [Lucinda\URL\Response](https://github.com/aherne/requester/blob/master/src/Response.php) [] | Validates requests in pool then executes them asynchronously in order to produce responses.<br/><small>Throws [Lucinda\URL\RequestException](https://github.com/aherne/requester/blob/master/src/RequestException.php) if invalid request options combination was found.<br/>Throws [Lucinda\URL\ResponseException](https://github.com/aherne/requester/blob/master/src/ResponseException.php) if response retrieval failed (eg: response exceeded timeout).</small> |
-
-Unlike native curl_multi, responses will be received in the order requests were pooled! Execution will be performed depending on pipelining option (see constructor):
-
-- *DISABLED*: connections are not pipelined
-- *HTTP1*: attempts to pipeline HTTP/1.1 requests on connections that are already established
-- *HTTP2*: attempts to multiplex the new transfer over an existing connection if HTTP/2
-- *HTTP1_HTTP2*: attempts pipelining and multiplexing independently of each other
-
-## Running cookie sharing synchronous requests
-
-To make multiple requests share cookies/dns, it is as simple as:
+### Request Headers
 
 ```php
-$sharedRequest = new Lucinda\URL\SharedRequest(Lucinda\URL\Request\ShareType::COOKIE);
-$request1 = new Lucinda\URL\Request("http://www.example.com/page1");
-$multiRequest->add($request1);
-$request2 = new Lucinda\URL\Request("http://www.example.com/page1");
-$multiRequest->add($request2);
-$response1 = $request1->execute();
-$response2 = $request2->execute();
+$headers = $request->setHeaders();
+$headers->setUserAgent("MyClient/1.0");
+$headers->setReferer("https://example.com");
+$headers->addCustomHeader("Accept", "application/json");
 ```
 
-This very poorly documented feature makes 2nd request able to see cookies in first request. The class in charge of cookie-sharing requests is [Lucinda\URL\SharedRequest](https://github.com/aherne/requester/blob/master/src/SharedRequest.php), defining following public methods:
+Specialized methods are available for `User-Agent`, `Referer`, conditional
+request headers, and cookies. Options already covered by the API cannot be set
+again through `setCustomOption()`.
 
-| Method | Arguments | Returns | Description |
-| --- | --- | --- | --- |
-| __construct | [Lucinda\URL\Request\ShareType](https://github.com/aherne/requester/blob/master/src/Request/ShareType.php) $shareOption | void | Initiates a shared URL connection based on one of enum values |
-| add | Request $request | void | Adds request to share pool. |
-
-Unlike the other two classes of running requests, each request must be executed manually in order to produce a response! Cookie sharing will be performed depending on share type option (see constructor):
-
-- *COOKIES*: connections will share HTTP cookies
-- *DNS*: connections will share cached DNS hosts
-- *SSL_SESSION*: connections will share SSL session IDs
-
-### Working with HTTP cookies
-
-API comes with a number of classes for working with cookies, whose area is IN BETWEEN requests and responses:
-
-- [Lucinda\URL\Cookies](https://github.com/aherne/requester/blob/master/src/Cookies.php): implements general cookies handling operations (based on cURL standards)
-- [Lucinda\URL\Cookies\Cookie](https://github.com/aherne/requester/blob/master/src/Cookies/Cookie.php): implements logic of individual cookie (based on HTTP set-cookie header standards)
-- [Lucinda\URL\Cookies\CookieParser](https://github.com/aherne/requester/blob/master/src/Cookies/CookieParser.php): interface defining blueprints for encapsulating/decapsulating cookies into/from
-    - *headers*: via [Lucinda\URL\Cookies\CookieHeader](https://github.com/aherne/requester/blob/master/src/Cookies/CookieHeader.php)
-    - *files*: via [Lucinda\URL\Cookies\CookieFile](https://github.com/aherne/requester/blob/master/src/Cookies/CookieFile.php)
-
-They are rarely needed in everyday usage, so for more info click on their links to see documentation. To see how they can be used, please check respective unit tests!
-
-## Working with responses
-
-The end result of every successful request (defined as one that received ANY response) is encapsulated into a [Lucinda\URL\Response](https://github.com/aherne/requester/blob/master/src/Response.php) object that includes:
-
-- *response status*: HTTP status that came with response
-- *response headers*: HTTP headers received along with response
-- *response body*: actual contents of response (minus headers and status)
-- *response statistics*: as supplied by API or cURL driver underneath (eg: total duration)
-
-All this information can be queried via following public methods:
-
-| Method | Arguments | Returns | Description |
-| --- | --- | --- | --- |
-| getDuration | void | int | Gets total response duration in milliseconds |
-| getStatusCode | void | int | Gets response HTTP status code |
-| getURL | void | string | Gets url requested |
-| getBody | void | string | Gets response body |
-| getHeaders | void | string[string] | Gets response headers by name and value |
-| getCustomOption | int $curlinfo | mixed | Gets value of a custom CURLINFO_* response option not covered by API already.<br/><small>Throws [Lucinda\URL\ResponseException](https://github.com/aherne/requester/blob/master/src/ResponseException.php) if option is already covered</small> |
-
-## Examples
-
-### HTTP GET Request
+### Cookies on a Request
 
 ```php
-# any request that doesn't *setMethod* is considered GET by default
-$request = new Lucinda\URL\Request("https://www.example.com/?id=1");
+use Lucinda\URL\Cookies\Cookie;
+
+$cookie = new Cookie("session", "token");
+$request->setHeaders()->addCookie($cookie);
+```
+
+Outgoing `Cookie` headers contain only `name=value` pairs. Attributes such as
+`Domain`, `Path`, `Secure`, and `HttpOnly` belong to stored cookies and
+`Set-Cookie` responses; they are not sent in a request's `Cookie` header.
+
+### Proxy
+
+```php
+$proxy = $request->setProxy();
+$proxy->setHost("127.0.0.1", 8080);
+$proxy->setAuthentication("username", "password");
+```
+
+### Redirects and Timeouts
+
+```php
+$response = $request->execute(
+    maxRedirectionsAllowed: 5,
+    timeout: 10_000
+);
+```
+
+Timeouts are expressed in milliseconds. Redirects are disabled when the first
+argument is zero.
+
+### TLS and Client Certificates
+
+HTTPS requests use libcurl's configured system trust store by default. Call
+`setSSL()` only when a custom certificate authority bundle or client
+certificate is required:
+
+```php
+$ssl = $request->setSSL("/path/to/ca-bundle.pem");
+$ssl->setCertificate("/path/to/client.crt", "certificate-password");
+$ssl->setPrivateKey("/path/to/client.key", "key-password");
+```
+
+TLS peer and host verification remain enabled.
+
+### Custom cURL Options
+
+Use `setCustomOption()` for an easy-handle option not represented by the API:
+
+```php
+$request->setCustomOption(CURLOPT_PRIVATE, "request-id");
+```
+
+Use `Response::getCustomOption()` for additional `CURLINFO_*` values:
+
+```php
+$contentType = $response->getCustomOption(CURLINFO_CONTENT_TYPE);
+```
+
+Covered options are rejected so their state cannot conflict with the typed API.
+
+## Concurrent Requests
+
+`MultiRequest` executes multiple requests through a cURL multi handle and
+returns responses in insertion order.
+
+```php
+use Lucinda\URL\MultiRequest;
+use Lucinda\URL\Request;
+use Lucinda\URL\Request\Pipelining;
+
+$requests = new MultiRequest(Pipelining::HTTP2);
+$requests->add(new Request("https://example.com/users"));
+$requests->add(new Request("https://example.com/teams"));
+
+$responses = $requests->execute(timeout: 10_000);
+```
+
+Available pipelining modes are `DISABLED`, `HTTP1`, `HTTP2`, and
+`HTTP1_HTTP2`. Multi-handle options not covered by the API can be configured
+with `setCustomOption()`.
+
+## Shared Request State
+
+`SharedRequest` attaches requests to a cURL share handle. Each request is still
+executed individually.
+
+```php
+use Lucinda\URL\Request;
+use Lucinda\URL\Request\ShareType;
+use Lucinda\URL\SharedRequest;
+
+$shared = new SharedRequest(ShareType::COOKIES);
+
+$first = new Request("https://example.com/login");
+$second = new Request("https://example.com/profile");
+
+$shared->add($first);
+$shared->add($second);
+
+$firstResponse = $first->execute();
+$secondResponse = $second->execute();
+```
+
+Share types are `COOKIES`, `DNS_CACHE`, and `SSL_SESSION`.
+
+## File Transfers
+
+### Upload
+
+Use `FileUpload` for POST or PUT uploads. PUT reads from a local file:
+
+```php
+use Lucinda\URL\FileUpload;
+use Lucinda\URL\Request\Method;
+
+$upload = new FileUpload("https://example.com/upload");
+$upload->setMethod(Method::PUT);
+$upload->setFile("/path/to/local-file.bin");
+$response = $upload->execute();
+```
+
+For POST uploads, use `setRaw()` instead of `setParameters()`.
+
+### Download
+
+```php
+use Lucinda\URL\FileDownload;
+
+$download = new FileDownload("https://example.com/archive.zip");
+$download->setFile("/path/to/archive.zip");
+$response = $download->execute();
+```
+
+`FileDownload` accepts only GET requests and requires a destination file.
+
+### Progress
+
+Implement `Lucinda\URL\Response\Progress` and attach it with
+`setProgressHandler()`:
+
+```php
+use Lucinda\URL\Response\Progress;
+
+$progress = new class implements Progress {
+    public function getBufferSize(): int
+    {
+        return 64 * 1024;
+    }
+
+    public function handle(int $totalSize, int $processedSize): void
+    {
+        // Report or persist progress.
+    }
+};
+
+$download->setProgressHandler($progress);
+```
+
+## Cookie Storage
+
+The `Cookies` class manages libcurl's in-memory cookie engine and Netscape
+cookie files:
+
+```php
+use Lucinda\URL\Cookies;
+use Lucinda\URL\Request;
+
+$request = new Request("https://example.com");
+$cookies = new Cookies($request->getConnection());
+$cookies->setFileToRead("/path/to/cookies.txt");
+$cookies->setFileToWrite("/path/to/cookies.txt");
+
 $response = $request->execute();
+$storedCookies = $cookies->getAll();
 ```
 
-### HTTP POST Request
+`CookieHeader` serializes and parses `Set-Cookie` header values. `CookieFile`
+serializes and parses Netscape cookie-file entries.
+
+## Responses
 
 ```php
-# any POST request MUST *setParameters*
-$request = new Lucinda\URL\Request("https://www.example.com/add");
-$request->setMethod(\Lucinda\URL\Request\Method::POST);
-$request->setParameters(["asd"=>"fgh", "qwe"=>"rty"]);
-$response = $request->execute();
+$response->getStatusCode(); // int
+$response->getURL();        // effective URL
+$response->getDuration();   // milliseconds
+$response->getBody();       // response body
+$response->getHeaders();    // array<string, string|string[]>
 ```
 
-### HTTP PUT Request
+Header names map to strings when they occur once. Repeated headers, including
+multiple `Set-Cookie` fields, are returned as ordered string arrays.
 
-```php
-# any PUT request MUST *setRaw* AND stringify parameters
-$request = new Lucinda\URL\Request("https://www.example.com/edit");
-$request->setMethod(\Lucinda\URL\Request\Method::PUT);
-$request->setRaw(http_build_query(["id"=>1, "qwe"=>"tyu"]));
-$response = $request->execute();
+Set `Request::setReturnTransfer(false)` when the body should be written directly
+by cURL instead of returned. The same setting is available on `MultiRequest`.
+
+## Error Handling
+
+The API uses three exception types:
+
+- `Lucinda\URL\Request\Exception` for invalid request configuration and cURL
+  options.
+- `Lucinda\URL\Response\Exception` for transport or response retrieval errors.
+- `Lucinda\URL\FileNotFoundException` for missing local files.
+
+HTTP error statuses are not exceptions. Inspect `Response::getStatusCode()` to
+apply application-specific handling for 4xx and 5xx responses.
+
+## Extension Policy
+
+All concrete classes are `final` except `Lucinda\URL\Request`. `Request` remains
+open because the API's `FileUpload` and `FileDownload` classes extend it.
+Interfaces and enums remain available for their intended contracts and values.
+
+## Development
+
+```bash
+composer install
+php test.php
 ```
 
-### HTTP DELETE Request
+The integration suite starts a local HTTPS receiver. It requires the OpenSSL
+command-line executable and generates a short-lived CA, client certificate, and
+encrypted private key in a temporary runtime directory. Generated credentials
+are deleted after the run and are not stored in the repository.
 
-```php
-# any DELETE request MUST *setRaw* AND stringify parameters
-$request = new Lucinda\URL\Request("https://www.example.com/delete");
-$request->setMethod(\Lucinda\URL\Request\Method::DELETE);
-$request->setRaw(http_build_query(["id"=>1]));
-$response = $request->execute();
-```
-
-## Error handling
-
-Following exceptions may be thrown during request-response process by this API:
-
-- [Lucinda\URL\Request\Exception](https://github.com/aherne/requester/blob/master/src/Request/Exception.php): if an error has occurred in processing request (request is invalid) BEFORE request being sent. Thrown on logical errors defined by this API.
-- [Lucinda\URL\Response\Exception](https://github.com/aherne/requester/blob/master/src/Response/Exception.php): if an error has occurred in receiving response (eg: target host is not responding) AFTER request was sent (covering curl_*err* and curl_multi_*err* functions)
-- [Lucinda\URL\FileNotFoundException](https://github.com/aherne/requester/blob/master/src/FileNotFoundException.php): if request referenced a local file that doesn't exist.
-
-A few observations:
-
-- **No support for curl_share_*err* errors**, for whom there is zero documentation in both PHP cURL documentation as well as the C library it wraps
-- **As long as response is received for a request, no exception is thrown!** API does not consider statuses such as 404 or 500 to be errors by default, so it is up to developers to decide how to handle them
+Set `OPENSSL_BINARY` when OpenSSL is not available as `openssl` on `PATH`.

@@ -7,7 +7,7 @@ use Lucinda\URL\Connection\Single as Connection;
 /**
  * Encapsulates proxy ips and credentials
  */
-class Proxy
+final class Proxy
 {
     private Connection $connection;
 

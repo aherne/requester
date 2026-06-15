@@ -9,9 +9,13 @@ use Lucinda\URL\Cookies\CookieFile;
 /**
  * Encapsulates operations in working with request/response cookies
  */
-class Cookies
+final class Cookies
 {
     private Connection $connection;
+    /**
+     * @var string[]
+     */
+    private array $filesToRead = [];
 
     /**
      * Sets connection to perform operations on.
@@ -41,6 +45,9 @@ class Cookies
     {
         if (!file_exists($file)) {
             throw new FileNotFoundException($file);
+        }
+        if (!in_array($file, $this->filesToRead, true)) {
+            $this->filesToRead[] = $file;
         }
         $this->connection->setOption(CURLOPT_COOKIEFILE, $file);
     }
@@ -99,6 +106,10 @@ class Cookies
      */
     public function reloadAll(): void
     {
+        // Older libcurl versions discard the COOKIEFILE list after loading it.
+        foreach ($this->filesToRead as $file) {
+            $this->connection->setOption(CURLOPT_COOKIEFILE, $file);
+        }
         $this->connection->setOption(CURLOPT_COOKIELIST, "RELOAD");
     }
 

@@ -8,7 +8,7 @@ use Lucinda\URL\Connection\Single as Connection;
 /**
  * Encapsulates all information about response received
  */
-class Response
+final class Response
 {
     private const COVERED_OPTIONS = [
         CURLINFO_TOTAL_TIME=>"setDuration",
@@ -23,7 +23,7 @@ class Response
     private int $responseCode;
     private string $body;
     /**
-     * @var array<string,string>
+     * @var array<string,string|string[]>
      */
     private array $headers;
 
@@ -32,7 +32,7 @@ class Response
      *
      * @param Connection           $connection
      * @param string               $body
-     * @param array<string,string> $headers
+     * @param array<string,string|string[]> $headers
      * @param float                $duration
      */
     public function __construct(Connection $connection, string $body, array $headers, float $duration = 0)
@@ -68,7 +68,7 @@ class Response
      */
     private function setDuration(float $duration): void
     {
-        if ($duration==0) {
+        if ($duration > 0) {
             $this->duration = (int) round($duration*1000);
         } elseif (defined("CURLINFO_TOTAL_TIME_T")) {
             $this->duration = (int) round($this->connection->getOption(CURLINFO_TOTAL_TIME_T)/1000);
@@ -146,7 +146,7 @@ class Response
     /**
      * Sets response headers by name and value
      *
-     * @param array<string,string> $headers
+     * @param array<string,string|string[]> $headers
      */
     private function setHeaders(array $headers): void
     {
@@ -156,7 +156,9 @@ class Response
     /**
      * Gets response headers by name and value
      *
-     * @return array<string,string>
+     * Headers occurring once are strings; repeated headers are ordered string arrays.
+     *
+     * @return array<string,string|string[]>
      */
     public function getHeaders(): array
     {

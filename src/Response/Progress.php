@@ -3,7 +3,7 @@
 namespace Lucinda\URL\Response;
 
 /**
- * Encapsulates operations to perform as file download/upload progresses (wrapping CURLOPT_PROGRESSFUNCTION)
+ * Encapsulates operations to perform as file download/upload progresses
  */
 interface Progress
 {

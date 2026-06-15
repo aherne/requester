@@ -27,7 +27,7 @@ class CookieTest
     public function setPath()
     {
         $this->object->setPath("/abc");
-        return new Result(true, "tested via getPath");
+        return new Result($this->object->getPath()==="/abc", "tested path mutation");
     }
 
     public function getPath()
@@ -39,7 +39,7 @@ class CookieTest
     public function setDomain()
     {
         $this->object->setDomain("example.com");
-        return new Result(true, "tested via getDomain");
+        return new Result($this->object->getDomain()==="example.com", "tested domain mutation");
     }
 
     public function getDomain()
@@ -50,7 +50,7 @@ class CookieTest
     public function setSubdomainsIncluded()
     {
         $this->object->setSubdomainsIncluded(true);
-        return new Result(true, "tested via isSubdomainsIncluded");
+        return new Result($this->object->isSubdomainsIncluded(), "tested subdomain mutation");
     }
 
     public function isSubdomainsIncluded()
@@ -62,7 +62,7 @@ class CookieTest
     public function setMaxAge()
     {
         $this->object->setMaxAge(10);
-        return new Result(true, "tested via getMaxAge");
+        return new Result($this->object->getMaxAge()===10, "tested max-age mutation");
     }
 
     public function getMaxAge()
@@ -74,7 +74,7 @@ class CookieTest
     public function setSecuredByHttps()
     {
         $this->object->setSecuredByHTTPS();
-        return new Result(true, "tested via isSecuredByHttps");
+        return new Result($this->object->isSecuredByHttps(), "tested Secure mutation");
     }
 
     public function isSecuredByHttps()
@@ -85,7 +85,7 @@ class CookieTest
     public function setSecuredByHttpHeaders()
     {
         $this->object->setSecuredByHTTPheaders();
-        return new Result(true, "tested via isSecuredByHttpHeaders");
+        return new Result($this->object->isSecuredByHttpHeaders(), "tested HttpOnly mutation");
     }
 
     public function isSecuredByHttpHeaders()

@@ -2,12 +2,13 @@
 
 namespace Lucinda\URL\Connection;
 
-use Lucinda\URL\Response\Exception;
+use Lucinda\URL\Request\Exception as RequestException;
+use Lucinda\URL\Response\Exception as ResponseException;
 
 /**
  * Encapsulates a simple cURL connection (enveloping curl_* functions)
  */
-class Single
+final class Single
 {
     protected ?\CurlHandle $connection = null;
 
@@ -16,7 +17,11 @@ class Single
      */
     public function __construct()
     {
-        $this->connection = \curl_init();
+        $connection = \curl_init();
+        if ($connection === false) {
+            throw new RequestException("Unable to initialize cURL");
+        }
+        $this->connection = $connection;
     }
 
     /**
@@ -24,7 +29,7 @@ class Single
      */
     public function __destruct()
     {
-        $this->connection = null;;
+        $this->connection = null;
     }
 
     /**
@@ -35,7 +40,19 @@ class Single
      */
     public function setOption(int $option, mixed $value): void
     {
-        \curl_setopt($this->connection, $option, $value);
+        try {
+            $success = \curl_setopt($this->connection, $option, $value);
+        } catch (\TypeError|\ValueError $exception) {
+            throw new RequestException(
+                "Unable to set cURL option ".$option.": ".$exception->getMessage(),
+                0,
+                $exception
+            );
+        }
+
+        if (!$success) {
+            throw new RequestException($this->getOptionError("Unable to set cURL option ".$option));
+        }
     }
 
     /**
@@ -64,16 +81,22 @@ class Single
     /**
      * Executes request and returns response body
      *
-     * @throws Exception
+     * @throws ResponseException
      * @return string|bool
      */
     public function execute(): string|bool
     {
         $body = curl_exec($this->connection);
         if ($body===false) {
-            throw new Exception(curl_error($this->connection), curl_errno($this->connection));
+            throw new ResponseException(curl_error($this->connection), curl_errno($this->connection));
         }
         return $body;
+    }
+
+    private function getOptionError(string $fallback): string
+    {
+        $message = \curl_error($this->connection);
+        return $message === "" ? $fallback : $message;
     }
 
     /**

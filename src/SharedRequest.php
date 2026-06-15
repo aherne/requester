@@ -8,7 +8,7 @@ use Lucinda\URL\Request\ShareType;
 /**
  * Encapsulates a shared request, able to exchange cookies and session between multiple Request instances
  */
-class SharedRequest
+final class SharedRequest
 {
     private SharedConnection $connection;
 

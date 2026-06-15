@@ -1,6 +1,24 @@
 <?php
 session_start();
 header("Content-Type: application/json");
+if (isset($_GET["delay"])) {
+    $delay = max(0, min(1000, (int) $_GET["delay"]));
+    usleep($delay*1000);
+}
+if (isset($_GET["redirect"]) && (int) $_GET["redirect"] > 0) {
+    $redirectsRemaining = (int) $_GET["redirect"]-1;
+    header("X-Redirect-Hop: ".$redirectsRemaining);
+    $query = ["redirect"=>$redirectsRemaining];
+    if (isset($_GET["duplicate_headers"])) {
+        $query["duplicate_headers"] = 1;
+    }
+    header("Location: /receiver.php?".http_build_query($query), true, 302);
+    exit;
+}
+if (isset($_GET["duplicate_headers"])) {
+    header("Warning: 199 requester first", false);
+    header("Warning: 299 requester second", false);
+}
 if (!empty($_GET["newcookie"])) {
     setcookie("hello", "world", time()+3600, "/");
 }

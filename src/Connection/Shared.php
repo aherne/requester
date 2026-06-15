@@ -2,19 +2,25 @@
 
 namespace Lucinda\URL\Connection;
 
+use Lucinda\URL\Request\Exception as RequestException;
+
 /**
  * Encapsulates a shared URL connection (enveloping curl_share_* functions)
  */
-class Shared
+final class Shared
 {
-    private \CurlShareHandle $connection;
+    private ?\CurlShareHandle $connection = null;
 
     /**
      * Initiates a shared URL connection
      */
     public function __construct()
     {
-        $this->connection = \curl_share_init();
+        $connection = \curl_share_init();
+        if ($connection === false) {
+            throw new RequestException("Unable to initialize cURL share handle");
+        }
+        $this->connection = $connection;
     }
 
     /**
@@ -22,7 +28,7 @@ class Shared
      */
     public function __destruct()
     {
-        \curl_share_close($this->connection);
+        $this->connection = null;
     }
 
     /**
@@ -32,7 +38,7 @@ class Shared
      */
     public function add(Single $connection): void
     {
-        \curl_setopt($connection->getDriver(), CURLOPT_SHARE, $this->connection);
+        $connection->setOption(CURLOPT_SHARE, $this->connection);
     }
 
     /**
@@ -43,6 +49,22 @@ class Shared
      */
     public function setOption(int $option, int $value): void
     {
-        \curl_share_setopt($this->connection, $option, $value);
+        try {
+            $success = \curl_share_setopt($this->connection, $option, $value);
+        } catch (\TypeError|\ValueError $exception) {
+            throw new RequestException(
+                "Unable to set cURL share option ".$option.": ".$exception->getMessage(),
+                0,
+                $exception
+            );
+        }
+
+        if (!$success) {
+            $code = \curl_share_errno($this->connection);
+            $message = $code === 0
+                ? "Unable to set cURL share option ".$option
+                : \curl_share_strerror($code);
+            throw new RequestException($message, $code);
+        }
     }
 }

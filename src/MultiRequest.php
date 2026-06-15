@@ -6,11 +6,12 @@ use Lucinda\URL\Request\Exception as RequestException;
 use Lucinda\URL\Response\Exception as ResponseException;
 use Lucinda\URL\Request\Pipelining;
 use Lucinda\URL\Connection\Multi;
+use Lucinda\URL\Response\Headers as ResponseHeaders;
 
 /**
  * Encapsulates a multi request, able to handle asynchronously multiple Request instances
  */
-class MultiRequest
+final class MultiRequest
 {
     private Multi $connection;
     /**
@@ -43,7 +44,7 @@ class MultiRequest
     {
         $connection = $request->getConnection();
         $this->connection->add($connection);
-        $this->children[(int) $connection->getDriver()] = $request;
+        $this->children[\spl_object_id($connection->getDriver())] = $request;
     }
 
     /**
@@ -84,23 +85,13 @@ class MultiRequest
         $this->connection->setReturnTransfer($this->returnTransfer);
 
         // prepares handles for execution
-        $headers =[];
+        $headers = [];
         foreach ($this->children as $key=>$request) {
             $request->setReturnTransfer($this->returnTransfer);
             $request->prepare($maxRedirectionsAllowed, $timeout);
             if ($this->returnTransfer) {
-                $request->getConnection()->setOption(
-                    CURLOPT_HEADERFUNCTION,
-                    function ($curl, $header) use (&$headers, $key) {
-                        $position = strpos($header, ":");
-                        if ($position !== false) {
-                            $subKey = ucwords(trim(substr($header, 0, $position)), "-");
-                            $subValue = trim(substr($header, $position+1));
-                            $headers[$key][$subKey] = $subValue;
-                        }
-                        return strlen($header);
-                    }
-                );
+                $headers[$key] = new ResponseHeaders();
+                $request->getConnection()->setOption(CURLOPT_HEADERFUNCTION, [$headers[$key], "handle"]);
             }
         }
 
@@ -110,7 +101,7 @@ class MultiRequest
         foreach ($this->children as $key=>$request) {
             $connection = $request->getConnection();
             if ($this->returnTransfer) {
-                $responses[$key] = new Response($connection, $bodies[$key], $headers[$key]);
+                $responses[$key] = new Response($connection, $bodies[$key], $headers[$key]->getAll());
             } else {
                 $responses[$key] = new Response($connection, "", []);
             }
