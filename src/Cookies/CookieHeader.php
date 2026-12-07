@@ -43,12 +43,12 @@ final class CookieHeader implements CookieParser
         $parts = array_map("trim", explode(";", $cookie));
         $nameValue = array_shift($parts);
         if ($nameValue === null || !str_contains($nameValue, "=")) {
-            throw new \InvalidArgumentException("Invalid Set-Cookie header");
+            throw new CookieHeaderException("Invalid Set-Cookie header");
         }
 
         [$name, $value] = explode("=", $nameValue, 2);
         if ($name === "") {
-            throw new \InvalidArgumentException("Invalid Set-Cookie header");
+            throw new CookieHeaderException("Invalid Set-Cookie header");
         }
 
         $cookieObject = new Cookie($name, $value);

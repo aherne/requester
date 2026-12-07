@@ -20,6 +20,11 @@ $serverProcess = null;
 $serverPipes = [];
 $exitCode = EXIT_SETUP_FAILURE;
 
+if (!is_readable($autoloadPath)) {
+    fwrite(STDERR, "Install test dependencies with Composer first.\n");
+    exit(EXIT_SETUP_FAILURE);
+}
+
 require_once __DIR__."/tests_dependencies/TestServer.php";
 require_once __DIR__."/tests_dependencies/TestCertificates.php";
 require_once __DIR__."/tests_dependencies/TestSuite.php";

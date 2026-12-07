@@ -51,7 +51,7 @@ class CookieHeaderTest
             try {
                 $cookieFile->decrypt($invalidCookie);
                 $output[] = new Result(false, "malformed Set-Cookie header was accepted");
-            } catch (\InvalidArgumentException) {
+            } catch (\Lucinda\URL\Cookies\CookieHeaderException) {
                 $output[] = new Result(true, "tested malformed Set-Cookie rejection");
             }
         }

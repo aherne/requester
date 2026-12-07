@@ -3,7 +3,8 @@
 namespace Lucinda\URL\Cookies;
 
 /**
- * Encapsulates cookie encryption/decryption for CURLOPT_COOKIEFILE and CURLOPT_COOKIEJAR files
+ * Encapsulates cookie encryption/decryption for CURLOPT_COOKIEFILE and
+ * CURLOPT_COOKIEJAR files
  */
 final class CookieFile implements CookieParser
 {
@@ -43,7 +44,7 @@ final class CookieFile implements CookieParser
     {
         $parts = explode("\t", $cookie);
         if (count($parts) !== 7) {
-            throw new \InvalidArgumentException("Invalid Netscape cookie entry");
+            throw new CookieFileException("Invalid Netscape cookie entry");
         }
 
         $domain = $parts[0];

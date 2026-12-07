@@ -1,5 +1,7 @@
 <?php
 
+use Lucinda\UnitTest\FixtureException;
+
 class TestCertificates
 {
     private const PRIVATE_KEY_PASSWORD = "requester-test";
@@ -17,13 +19,14 @@ class TestCertificates
     }
 
     /**
-     * @return array{ca: string, certificate: string, private_key: string, private_key_password: string}
+     * @return array{ca: string, certificate: string, private_key: string,
+     * private_key_password: string}
      */
     public function generate(string $runtimeDirectory): array
     {
         $certificateDirectory = $runtimeDirectory.DIRECTORY_SEPARATOR."certificates";
         if (!mkdir($certificateDirectory, 0700) && !is_dir($certificateDirectory)) {
-            throw new RuntimeException("Unable to create certificate fixture directory");
+            throw new FixtureException("Unable to create certificate fixture directory");
         }
 
         $caKeyPath = $certificateDirectory.DIRECTORY_SEPARATOR."ca.key";
@@ -128,7 +131,7 @@ class TestCertificates
 
         foreach ([$caCertificatePath, $clientCertificatePath, $clientKeyPath] as $path) {
             if (!is_file($path) || filesize($path) === 0) {
-                throw new RuntimeException("OpenSSL did not generate expected fixture: ".$path);
+                throw new FixtureException("OpenSSL did not generate expected fixture: ".$path);
             }
         }
 
@@ -156,7 +159,7 @@ class TestCertificates
             $pipes
         );
         if (!is_resource($process)) {
-            throw new RuntimeException("Unable to start OpenSSL executable: ".$this->opensslBinary);
+            throw new FixtureException("Unable to start OpenSSL executable: ".$this->opensslBinary);
         }
 
         fclose($pipes[0]);
@@ -168,7 +171,7 @@ class TestCertificates
 
         if ($exitCode !== 0) {
             $details = trim($error !== "" ? $error : $output);
-            throw new RuntimeException(
+            throw new FixtureException(
                 "OpenSSL command failed for ".$this->opensslBinary
                 .($details === "" ? "" : ": ".$details)
             );

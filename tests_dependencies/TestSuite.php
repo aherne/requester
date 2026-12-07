@@ -1,5 +1,6 @@
 <?php
 
+use Lucinda\UnitTest\FixtureException;
 use Lucinda\UnitTest\Configuration;
 use Lucinda\UnitTest\Runner;
 
@@ -20,8 +21,12 @@ class TestSuite
         $serverPipes = [];
         $testServer = new TestServer();
         try {
-            $testServer->assertPrerequisites($autoloadPath, $configurationPath, $receiverPath);
-            require $autoloadPath;
+            if (is_readable($autoloadPath)) {
+                require $autoloadPath;
+            }
+            $testServer->assertPrerequisites(
+                $autoloadPath, $configurationPath, $receiverPath
+            );
             require_once __DIR__."/TestConsoleController.php";
 
             $arguments = $testServer->parseArguments($argv);
@@ -104,7 +109,7 @@ class TestSuite
     {
         $destinationPath = $runtimeDirectory.DIRECTORY_SEPARATOR."receiver.php";
         if (!copy($sourcePath, $destinationPath)) {
-            throw new RuntimeException("Unable to copy receiver fixture to: ".$destinationPath);
+            throw new FixtureException("Unable to copy receiver fixture to: ".$destinationPath);
         }
     }
 

@@ -1,20 +1,22 @@
 <?php
+
+use Lucinda\UnitTest\FixtureException;
 class TestServer {
     public function assertPrerequisites(string $autoloadPath, string $configurationPath, string $receiverPath): void
     {
         if (!extension_loaded("curl")) {
-            throw new RuntimeException("The curl extension is required");
+            throw new FixtureException("The curl extension is required");
         }
         if (!extension_loaded("simplexml")) {
-            throw new RuntimeException("The SimpleXML extension is required");
+            throw new FixtureException("The SimpleXML extension is required");
         }
         if (!function_exists("proc_open")) {
-            throw new RuntimeException("proc_open is required to launch the local test server");
+            throw new FixtureException("proc_open is required to launch the local test server");
         }
 
         foreach ([$autoloadPath, $configurationPath, $receiverPath] as $requiredFile) {
             if (!is_file($requiredFile) || !is_readable($requiredFile)) {
-                throw new RuntimeException("Required file is missing or unreadable: ".$requiredFile);
+                throw new FixtureException("Required file is missing or unreadable: ".$requiredFile);
             }
         }
     }
@@ -36,11 +38,11 @@ class TestServer {
                     trim(substr($argument, strlen("--class=")), "\\ ")
                 );
                 if ($className === "") {
-                    throw new InvalidArgumentException("--class requires a fully qualified test class name");
+                    throw new FixtureException("--class requires a fully qualified test class name");
                 }
                 $result["class"] = $className;
             } else {
-                throw new InvalidArgumentException("Unknown argument: ".$argument);
+                throw new FixtureException("Unknown argument: ".$argument);
             }
         }
 
@@ -54,7 +56,7 @@ class TestServer {
             ."lucinda-requester-".getmypid()."-".bin2hex(random_bytes(4));
 
         if (!mkdir($directory, 0700, true) && !is_dir($directory)) {
-            throw new RuntimeException("Unable to create runtime directory: ".$directory);
+            throw new FixtureException("Unable to create runtime directory: ".$directory);
         }
 
         return $directory;
@@ -66,13 +68,13 @@ class TestServer {
         $errorMessage = "";
         $socket = stream_socket_server("tcp://".$host.":0", $errorCode, $errorMessage);
         if ($socket === false) {
-            throw new RuntimeException("Unable to reserve a local port: ".$errorMessage, $errorCode);
+            throw new FixtureException("Unable to reserve a local port: ".$errorMessage, $errorCode);
         }
 
         $address = stream_socket_get_name($socket, false);
         fclose($socket);
         if ($address === false || !preg_match('/:(\d+)$/', $address, $matches)) {
-            throw new RuntimeException("Unable to determine the reserved local port");
+            throw new FixtureException("Unable to determine the reserved local port");
         }
 
         return (int) $matches[1];
@@ -92,7 +94,7 @@ class TestServer {
         $pipes = [];
         $process = proc_open($command, $descriptors, $pipes, $documentRoot);
         if (!is_resource($process)) {
-            throw new RuntimeException("Unable to launch the local test server");
+            throw new FixtureException("Unable to launch the local test server");
         }
 
         fclose($pipes[0]);
@@ -112,7 +114,7 @@ class TestServer {
         do {
             $status = proc_get_status($serverProcess);
             if (!$status["running"]) {
-                throw new RuntimeException("Local test server stopped unexpectedly".$this->getServerOutput($serverPipes));
+                throw new FixtureException("Local test server stopped unexpectedly".$this->getServerOutput($serverPipes));
             }
 
             $curl = curl_init($url);
@@ -134,7 +136,7 @@ class TestServer {
             usleep(50000);
         } while (microtime(true) < $deadline);
 
-        throw new RuntimeException("Local test server did not become ready".$this->getServerOutput($serverPipes));
+        throw new FixtureException("Local test server did not become ready".$this->getServerOutput($serverPipes));
     }
 
     /**
@@ -166,7 +168,7 @@ class TestServer {
 
         $expectedPrefix = rtrim(sys_get_temp_dir(), DIRECTORY_SEPARATOR).DIRECTORY_SEPARATOR."lucinda-requester-";
         if (!str_starts_with($directory, $expectedPrefix)) {
-            throw new RuntimeException("Refusing to remove unexpected runtime directory: ".$directory);
+            throw new FixtureException("Refusing to remove unexpected runtime directory: ".$directory);
         }
 
         $iterator = new RecursiveIteratorIterator(

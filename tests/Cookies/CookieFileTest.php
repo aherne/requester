@@ -54,7 +54,7 @@ class CookieFileTest
         try {
             $cookieFile->decrypt("invalid\tcookie");
             $output[] = new Result(false, "malformed Netscape entry was accepted");
-        } catch (\InvalidArgumentException) {
+        } catch (\Lucinda\URL\Cookies\CookieFileException) {
             $output[] = new Result(true, "tested malformed Netscape entry rejection");
         }
         return $output;
