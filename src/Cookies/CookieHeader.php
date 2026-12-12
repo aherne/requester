@@ -2,6 +2,8 @@
 
 namespace Lucinda\URL\Cookies;
 
+use Lucinda\URL\Exceptions\Cookies\CookieHeaderException;
+
 /**
  * Encapsulates cookie encryption/decryption for Set-Cookie HTTP headers
  */
@@ -16,21 +18,26 @@ final class CookieHeader implements CookieParser
     {
         $options = "";
         if ($domain = $cookie->getDomain()) {
-            $options.="Domain=".$domain."; ";
+            $options .= "Domain=" . $domain . "; ";
         }
         if ($path = $cookie->getPath()) {
-            $options.="Path=".$path."; ";
+            $options .= "Path=" . $path . "; ";
         }
         if ($maxAge = $cookie->getMaxAge()) {
-            $options.="Max-Age=".$maxAge."; ";
+            $options .= "Max-Age=" . $maxAge . "; ";
         }
         if ($cookie->isSecuredByHttps()) {
-            $options.="Secure; ";
+            $options .= "Secure; ";
         }
         if ($cookie->isSecuredByHttpHeaders()) {
-            $options.="HttpOnly; ";
+            $options .= "HttpOnly; ";
         }
-        return $cookie->getName()."=".$cookie->getValue().($options ? "; ".substr($options, 0, -2) : "");
+        return $cookie->getName() . "=" . $cookie->getValue()
+            . ($options ? "; " . substr(
+                $options,
+                0,
+                -2
+            ) : "");
     }
 
     /**
@@ -53,23 +60,28 @@ final class CookieHeader implements CookieParser
 
         $cookieObject = new Cookie($name, $value);
         foreach ($parts as $part) {
-            [$attribute, $attributeValue] = array_pad(explode("=", $part, 2), 2, null);
+            [
+                $attribute,
+                $attributeValue
+            ] = array_pad(explode("=", $part, 2), 2, null);
             switch (strtolower(trim($attribute))) {
-            case "domain":
-                $cookieObject->setDomain(trim((string) $attributeValue));
-                break;
-            case "path":
-                $cookieObject->setPath(trim((string) $attributeValue));
-                break;
-            case "max-age":
-                $cookieObject->setMaxAge((int) trim((string) $attributeValue));
-                break;
-            case "secure":
-                $cookieObject->setSecuredByHTTPS();
-                break;
-            case "httponly":
-                $cookieObject->setSecuredByHTTPheaders();
-                break;
+                case "domain":
+                    $cookieObject->setDomain(trim((string) $attributeValue));
+                    break;
+                case "path":
+                    $cookieObject->setPath(trim((string) $attributeValue));
+                    break;
+                case "max-age":
+                    $cookieObject->setMaxAge(
+                        (int) trim((string) $attributeValue)
+                    );
+                    break;
+                case "secure":
+                    $cookieObject->setSecuredByHTTPS();
+                    break;
+                case "httponly":
+                    $cookieObject->setSecuredByHTTPheaders();
+                    break;
             }
         }
         return $cookieObject;

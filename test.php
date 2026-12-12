@@ -2,32 +2,49 @@
 
 declare(strict_types=1);
 
-const EXIT_SUCCESS = 0;
-const EXIT_TEST_FAILURE = 1;
-const EXIT_SETUP_FAILURE = 2;
+use Test\Lucinda\URL\Support\TestSuite;
+
+$exitSetupFailure = 2;
 
 if (PHP_SAPI !== "cli") {
     fwrite(STDERR, "Tests must be run from the command line.\n");
-    exit(EXIT_SETUP_FAILURE);
+    exit($exitSetupFailure);
 }
 
 $projectRoot = __DIR__;
-$autoloadPath = $projectRoot.DIRECTORY_SEPARATOR."vendor".DIRECTORY_SEPARATOR."autoload.php";
-$configurationPath = $projectRoot.DIRECTORY_SEPARATOR."unit-tests.xml";
-$receiverPath = $projectRoot.DIRECTORY_SEPARATOR."receiver.php";
+$autoloadFolder = __DIR__;
+while (!is_file($autoloadFolder . '/vendor/autoload.php')) {
+    $parentFolder = dirname($autoloadFolder);
+    if ($parentFolder === $autoloadFolder) {
+        fwrite(STDERR, "Install test dependencies with Composer first.\n");
+        exit(2);
+    }
+    $autoloadFolder = $parentFolder;
+}
+$autoloadPath = $autoloadFolder . '/vendor/autoload.php';
+$configurationPath = $projectRoot . DIRECTORY_SEPARATOR
+    . "tests_config/unit-tests.xml";
+$receiverPath = $projectRoot . DIRECTORY_SEPARATOR
+    . "tests_support/receiver.php";
 $runtimeDirectory = "";
 $serverProcess = null;
 $serverPipes = [];
-$exitCode = EXIT_SETUP_FAILURE;
+$exitCode = $exitSetupFailure;
 
 if (!is_readable($autoloadPath)) {
     fwrite(STDERR, "Install test dependencies with Composer first.\n");
-    exit(EXIT_SETUP_FAILURE);
+    exit($exitSetupFailure);
 }
 
-require_once __DIR__."/tests_dependencies/TestServer.php";
-require_once __DIR__."/tests_dependencies/TestCertificates.php";
-require_once __DIR__."/tests_dependencies/TestSuite.php";
+require_once __DIR__ . '/tests_support/TestServer.php';
+require_once __DIR__ . '/tests_support/TestCertificates.php';
+require_once __DIR__ . '/tests_support/TestSuite.php';
 
-$suite = new TestSuite($autoloadPath, $configurationPath, $receiverPath, $projectRoot, $argv);
+$suite = new TestSuite(
+    $autoloadPath,
+    $configurationPath,
+    $receiverPath,
+    $projectRoot,
+    $argv
+);
 exit($suite->getExitCode());

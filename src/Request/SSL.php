@@ -2,7 +2,7 @@
 
 namespace Lucinda\URL\Request;
 
-use Lucinda\URL\FileNotFoundException;
+use Lucinda\URL\Exceptions\FileNotFoundException;
 use Lucinda\URL\Connection\Single as Connection;
 
 /**
@@ -10,23 +10,35 @@ use Lucinda\URL\Connection\Single as Connection;
  */
 final class SSL
 {
+    /**
+     * Client connection retained for this operation
+     */
     private Connection $connection;
 
     /**
-     * Sets connection to perform operations on as well as file holding public PEM certificate.
+     * Sets connection to perform operations on as well as file holding public
+     * PEM certificate.
      *
-     * @param  Connection $connection
-     * @param  string     $certificateAuthorityBundlePath
-     * @throws FileNotFoundException.
+     * @param Connection $connection Client connection retained for this
+     * operation
+     * @param string $certificateAuthorityBundlePath PEM bundle used to validate
+     * the remote server
+     * @throws FileNotFoundException. If the selected file is missing or cannot
+     * be read
      */
-    public function __construct(Connection $connection, string $certificateAuthorityBundlePath)
-    {
+    public function __construct(
+        Connection $connection,
+        string $certificateAuthorityBundlePath
+    ) {
         $this->connection = $connection;
 
         if (!file_exists($certificateAuthorityBundlePath)) {
             throw new FileNotFoundException($certificateAuthorityBundlePath);
         }
-        $this->connection->setOption(CURLOPT_CAINFO, $certificateAuthorityBundlePath);
+        $this->connection->setOption(
+            CURLOPT_CAINFO,
+            $certificateAuthorityBundlePath
+        );
 
         $this->connection->setOption(CURLOPT_SSL_VERIFYPEER, true);
         $this->connection->setOption(CURLOPT_SSL_VERIFYHOST, 2);
@@ -35,11 +47,12 @@ final class SSL
     /**
      * Sets client SSL certificate by file path and optional password
      *
-     * @param  string $path
-     * @param  string $password
-     * @throws FileNotFoundException
+     * @param string $path Filesystem path inspected or loaded by this operation
+     * @param string $password Secret used to authenticate the connection
+     * @throws FileNotFoundException If the selected file is missing or cannot
+     * be read
      */
-    public function setCertificate(string $path, string $password=""): void
+    public function setCertificate(string $path, string $password = ""): void
     {
         if (!file_exists($path)) {
             throw new FileNotFoundException($path);
@@ -51,13 +64,15 @@ final class SSL
     }
 
     /**
-     * Sets private keyfile for SSL certificate by file path and optional password
+     * Sets private keyfile for SSL certificate by file path and optional
+     * password
      *
-     * @param  string $path
-     * @param  string $password
-     * @throws FileNotFoundException
+     * @param string $path Filesystem path inspected or loaded by this operation
+     * @param string $password Secret used to authenticate the connection
+     * @throws FileNotFoundException If the selected file is missing or cannot
+     * be read
      */
-    public function setPrivateKey(string $path, string $password=""): void
+    public function setPrivateKey(string $path, string $password = ""): void
     {
         if (!file_exists($path)) {
             throw new FileNotFoundException($path);

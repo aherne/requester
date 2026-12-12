@@ -12,7 +12,8 @@ class SharedRequestTest
 {
     public function add()
     {
-        $cookieFilePath = RECEIVER_FOLDER.DIRECTORY_SEPARATOR."shared-cookies.txt";
+        $cookieFilePath = RECEIVER_FOLDER . DIRECTORY_SEPARATOR
+            . "shared-cookies.txt";
         file_put_contents($cookieFilePath, "");
         $sharedRequest = new SharedRequest();
 
@@ -37,7 +38,9 @@ class SharedRequestTest
 
         $cookieFile = new CookieFile();
         $result = new Result(
-            $cookieFile->encrypt($firstRequestCookies[0]) === $cookieFile->encrypt($secondRequestCookies[0])
+            $cookieFile->encrypt(
+                $firstRequestCookies[0]
+            ) === $cookieFile->encrypt($secondRequestCookies[0])
         );
         unlink($cookieFilePath);
         return $result;

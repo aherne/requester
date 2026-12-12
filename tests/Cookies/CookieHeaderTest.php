@@ -19,7 +19,12 @@ class CookieHeaderTest
         $cookie->setSecuredByHTTPS();
 
         $cookieFile = new CookieHeader();
-        return new Result($cookieFile->encrypt($cookie)=="name=value; Domain=example.com; Path=/; Max-Age=10; Secure; HttpOnly");
+        return new Result(
+            $cookieFile->encrypt(
+                $cookie
+            ) == "name=value; Domain=example.com; Path=/; " .
+                "Max-Age=10; Secure; HttpOnly"
+        );
     }
 
 
@@ -27,19 +32,24 @@ class CookieHeaderTest
     {
         $output = [];
         $cookieFile = new CookieHeader();
-        $cookie = $cookieFile->decrypt("__Secure-name=value; Domain=example.com; Path=/; Max-Age=10; Secure; HttpOnly");
+        $cookie = $cookieFile->decrypt(
+            "__Secure-name=value; Domain=example.com; Path=/; " .
+                "Max-Age=10; Secure; HttpOnly"
+        );
         $output[] = new Result(
-            $cookie->getName()=="__Secure-name" &&
-            $cookie->getValue()=="value" &&
-            $cookie->getDomain()=="example.com" &&
-            $cookie->getPath()=="/" &&
-            $cookie->getMaxAge()==10 &&
-            $cookie->isSecuredByHttpHeaders()==true &&
-            $cookie->isSecuredByHttps()==true,
+            $cookie->getName() == "__Secure-name" &&
+            $cookie->getValue() == "value" &&
+            $cookie->getDomain() == "example.com" &&
+            $cookie->getPath() == "/" &&
+            $cookie->getMaxAge() == 10 &&
+            $cookie->isSecuredByHttpHeaders() == true &&
+            $cookie->isSecuredByHttps() == true,
             "tested valid header"
         );
 
-        $cookie = $cookieFile->decrypt("token=a=b=c; SameSite=Lax; SECURE; HTTPONLY");
+        $cookie = $cookieFile->decrypt(
+            "token=a=b=c; SameSite=Lax; SECURE; HTTPONLY"
+        );
         $output[] = new Result(
             $cookie->getValue() === "a=b=c"
             && $cookie->isSecuredByHttps()
@@ -50,9 +60,15 @@ class CookieHeaderTest
         foreach (["missing-separator", "=value"] as $invalidCookie) {
             try {
                 $cookieFile->decrypt($invalidCookie);
-                $output[] = new Result(false, "malformed Set-Cookie header was accepted");
-            } catch (\Lucinda\URL\Cookies\CookieHeaderException) {
-                $output[] = new Result(true, "tested malformed Set-Cookie rejection");
+                $output[] = new Result(
+                    false,
+                    "malformed Set-Cookie header was accepted"
+                );
+            } catch (\Lucinda\URL\Exceptions\Cookies\CookieHeaderException) {
+                $output[] = new Result(
+                    true,
+                    "tested malformed Set-Cookie rejection"
+                );
             }
         }
         return $output;

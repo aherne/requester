@@ -10,16 +10,18 @@ interface CookieParser
     /**
      * Encrypts cookie
      *
-     * @param  Cookie $cookie
-     * @return string
+     * @param Cookie $cookie Cookie value or definition being parsed, persisted
+     * or serialized
+     * @return string Resolved encrypt produced by this cookie parser
      */
     public function encrypt(Cookie $cookie): string;
 
     /**
      * Decrypts cookie
      *
-     * @param  string $cookie
-     * @return Cookie
+     * @param string $cookie Cookie value or definition being parsed, persisted
+     * or serialized
+     * @return Cookie Resolved decrypt produced by this cookie parser
      */
     public function decrypt(string $cookie): Cookie;
 }

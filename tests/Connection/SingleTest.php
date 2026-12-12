@@ -4,7 +4,7 @@ namespace Test\Lucinda\URL\Connection;
 
 use Lucinda\UnitTest\Result;
 use Lucinda\URL\Connection\Single;
-use Lucinda\URL\Request\Exception;
+use Lucinda\URL\Exceptions\Request\Exception;
 
 class SingleTest
 {
@@ -41,15 +41,19 @@ class SingleTest
 
     public function getDriver()
     {
-        return new Result((new Single())->getDriver() instanceof \CurlHandle, "tested driver access");
+        return new Result(
+            (new Single())->getDriver() instanceof \CurlHandle,
+            "tested driver access"
+        );
     }
 
     public function createFile()
     {
-        $path = dirname(__DIR__, 2).DIRECTORY_SEPARATOR."composer.json";
+        $path = dirname(__DIR__, 2) . DIRECTORY_SEPARATOR . "composer.json";
         $file = (new Single())->createFile($path, "composer");
         return new Result(
-            $file->getFilename() === $path && $file->getPostFilename() === "composer",
+            $file->getFilename() === $path
+                && $file->getPostFilename() === "composer",
             "tested CURLFile creation"
         );
     }

@@ -6,10 +6,14 @@ use Lucinda\URL\Connection\Shared as SharedConnection;
 use Lucinda\URL\Request\ShareType;
 
 /**
- * Encapsulates a shared request, able to exchange cookies and session between multiple Request instances
+ * Encapsulates a shared request, able to exchange cookies and session between
+ * multiple Request instances
  */
 final class SharedRequest
 {
+    /**
+     * Client connection retained for this operation
+     */
     private SharedConnection $connection;
 
     /**
@@ -26,7 +30,8 @@ final class SharedRequest
     /**
      * Adds request to be shared
      *
-     * @param Request $request
+     * @param Request $request Current request supplying input values and caller
+     * context
      */
     public function add(Request $request): void
     {

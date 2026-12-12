@@ -5,7 +5,7 @@ namespace Test\Lucinda\URL\Connection;
 use Lucinda\UnitTest\Result;
 use Lucinda\URL\Connection\Shared;
 use Lucinda\URL\Connection\Single;
-use Lucinda\URL\Request\Exception;
+use Lucinda\URL\Exceptions\Request\Exception;
 
 class SharedTest
 {
@@ -29,6 +29,9 @@ class SharedTest
         $shared->setOption(CURLSHOPT_SHARE, CURL_LOCK_DATA_COOKIE);
         $shared->add($connection);
         $payload = json_decode($connection->execute(), true);
-        return new Result($payload["body"] === "OK", "tested shared connection execution");
+        return new Result(
+            $payload["body"] === "OK",
+            "tested shared connection execution"
+        );
     }
 }

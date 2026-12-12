@@ -2,20 +2,26 @@
     "name": "lucinda/requester",
     "type": "library",
     "description": "Light weight complete object oriented cURL wrapper for HTTP/HTTPS requests",
-    "keywords": ["curl","http", "https","wrapper"],
+    "keywords": [
+        "curl",
+        "http",
+        "https",
+        "wrapper"
+    ],
     "license": "MIT",
     "require": {
         "php": "^8.1",
         "ext-curl": "*"
     },
     "require-dev": {
-    	"lucinda/unit-testing": "^2.0"
+        "lucinda/unit-testing": "^2.0"
     },
     "autoload": {
-    	"psr-4": {
-        	"Lucinda\\URL\\": "src/",
-            "Test\\Lucinda\\URL\\": "tests/"
-    	}
+        "psr-4": {
+            "Lucinda\\URL\\": "src/",
+            "Test\\Lucinda\\URL\\": "tests/",
+            "Test\\Lucinda\\URL\\Support\\": "tests_support/"
+        }
     },
     "authors": [
         {

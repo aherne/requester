@@ -1,6 +1,8 @@
 <?php
 
-namespace Lucinda\URL\Cookies;
+namespace Lucinda\URL\Exceptions\Cookies;
+
+use Lucinda\URL\Cookies\Cookie;
 
 /**
  * Reports a malformed Set-Cookie response header.

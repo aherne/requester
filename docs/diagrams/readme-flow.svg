@@ -1,0 +1,51 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="246"
+     viewBox="0 0 1200 246" role="img" aria-labelledby="title desc">
+<title id="title">HTTP client request</title>
+<desc id="desc">Request settings: URL, method, headers and body &#8594; cURL execution: Single or concurrent transfer &#8594; Response object: Status, headers and body &#8594; Application result: HTTP data or transport failure</desc>
+<defs><marker id="arrow" markerWidth="8" markerHeight="8"
+ refX="7" refY="4" orient="auto"><path d="M0 0L8 4L0 8Z"
+ fill="#20806f"/></marker></defs>
+<rect width="1200" height="246" rx="18" fill="#f3f8f7"/>
+<text x="30" y="38" font-family="system-ui, sans-serif"
+ font-size="21" font-weight="700" fill="#173f39">HTTP client request</text>
+<rect x="30" y="67" width="258" height="123" rx="12"
+ fill="#fff" stroke="#bfd8d1" stroke-width="1.5"/>
+<text x="48" y="94" font-family="system-ui, sans-serif"
+ font-size="12" font-weight="700" fill="#27816e">01</text>
+<text x="48" y="122" font-family="system-ui, sans-serif"
+ font-size="17" font-weight="650" fill="#173f39">Request settings</text>
+<text x="48" y="147"
+ font-family="system-ui, sans-serif" font-size="13" fill="#48655f">URL, method, headers and body</text>
+<path d="M294 130H314" stroke="#20806f"
+ stroke-width="2" marker-end="url(#arrow)"/>
+<rect x="324" y="67" width="258" height="123" rx="12"
+ fill="#fff" stroke="#bfd8d1" stroke-width="1.5"/>
+<text x="342" y="94" font-family="system-ui, sans-serif"
+ font-size="12" font-weight="700" fill="#27816e">02</text>
+<text x="342" y="122" font-family="system-ui, sans-serif"
+ font-size="17" font-weight="650" fill="#173f39">cURL execution</text>
+<text x="342" y="147"
+ font-family="system-ui, sans-serif" font-size="13" fill="#48655f">Single or concurrent transfer</text>
+<path d="M588 130H608" stroke="#20806f"
+ stroke-width="2" marker-end="url(#arrow)"/>
+<rect x="618" y="67" width="258" height="123" rx="12"
+ fill="#fff" stroke="#bfd8d1" stroke-width="1.5"/>
+<text x="636" y="94" font-family="system-ui, sans-serif"
+ font-size="12" font-weight="700" fill="#27816e">03</text>
+<text x="636" y="122" font-family="system-ui, sans-serif"
+ font-size="17" font-weight="650" fill="#173f39">Response object</text>
+<text x="636" y="147"
+ font-family="system-ui, sans-serif" font-size="13" fill="#48655f">Status, headers and body</text>
+<path d="M882 130H902" stroke="#20806f"
+ stroke-width="2" marker-end="url(#arrow)"/>
+<rect x="912" y="67" width="258" height="123" rx="12"
+ fill="#fff" stroke="#bfd8d1" stroke-width="1.5"/>
+<text x="930" y="94" font-family="system-ui, sans-serif"
+ font-size="12" font-weight="700" fill="#27816e">04</text>
+<text x="930" y="122" font-family="system-ui, sans-serif"
+ font-size="17" font-weight="650" fill="#173f39">Application result</text>
+<text x="930" y="147"
+ font-family="system-ui, sans-serif" font-size="13" fill="#48655f">HTTP data or transport failure</text>
+<text x="30" y="223" font-family="system-ui, sans-serif"
+ font-size="13" fill="#48655f">The caller owns configuration and the surrounding application lifecycle.</text>
+</svg>

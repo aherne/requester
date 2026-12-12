@@ -4,7 +4,7 @@ namespace Test\Lucinda\URL;
 
 use Lucinda\URL\Request;
 use Lucinda\UnitTest\Result;
-use Lucinda\URL\Response\Exception as ResponseException;
+use Lucinda\URL\Exceptions\Response\Exception as ResponseException;
 
 class ResponseTest
 {
@@ -13,7 +13,7 @@ class ResponseTest
 
     public function __construct()
     {
-        $this->url = RECEIVER_HTTP."?delay=20";
+        $this->url = RECEIVER_HTTP . "?delay=20";
         $request = new Request($this->url);
         $this->object = $request->execute();
     }
@@ -28,9 +28,15 @@ class ResponseTest
 
         try {
             $this->object->getCustomOption(CURLINFO_RESPONSE_CODE);
-            $output[] = new Result(false, "covered response option was accepted");
+            $output[] = new Result(
+                false,
+                "covered response option was accepted"
+            );
         } catch (ResponseException) {
-            $output[] = new Result(true, "tested covered response option rejection");
+            $output[] = new Result(
+                true,
+                "tested covered response option rejection"
+            );
         }
         return $output;
     }
@@ -65,14 +71,21 @@ class ResponseTest
         $headers = $this->object->getHeaders();
         $output = [];
         $output[] = new Result(
-            !empty($headers["Set-Cookie"]) && strpos($headers["Set-Cookie"], "PHPSESSID=")===0,
+            !empty(
+                $headers["Set-Cookie"]
+            ) && strpos($headers["Set-Cookie"], "PHPSESSID=") === 0,
             "tested single header"
         );
 
-        $request = new Request(RECEIVER_HTTP."?redirect=1&duplicate_headers=1");
+        $request = new Request(
+            RECEIVER_HTTP . "?redirect=1&duplicate_headers=1"
+        );
         $responseHeaders = $request->execute(1)->getHeaders();
         $output[] = new Result(
-            $responseHeaders["Warning"] === ["199 requester first", "299 requester second"],
+            $responseHeaders["Warning"] === [
+                "199 requester first",
+                "299 requester second"
+            ],
             "tested repeated headers"
         );
         $output[] = new Result(

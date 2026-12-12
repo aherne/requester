@@ -18,14 +18,23 @@ class HeadersTest
 
     public function handle()
     {
-        $statusLength = $this->headers->handle($this->connection, "HTTP/1.1 302 Found\r\n");
+        $statusLength = $this->headers->handle(
+            $this->connection,
+            "HTTP/1.1 302 Found\r\n"
+        );
         $this->headers->handle($this->connection, "X-Redirect-Hop: first\r\n");
         $this->headers->handle($this->connection, "HTTP/2 200 OK\r\n");
         $this->headers->handle($this->connection, "Warning: first\r\n");
         $this->headers->handle($this->connection, "warning: second\r\n");
-        $this->headers->handle($this->connection, "X-Value: part:with:colons \r\n");
+        $this->headers->handle(
+            $this->connection,
+            "X-Value: part:with:colons \r\n"
+        );
         $this->headers->handle($this->connection, "Malformed Header\r\n");
-        return new Result($statusLength === strlen("HTTP/1.1 302 Found\r\n"), "tested callback byte count");
+        return new Result(
+            $statusLength === strlen("HTTP/1.1 302 Found\r\n"),
+            "tested callback byte count"
+        );
     }
 
     public function getAll()

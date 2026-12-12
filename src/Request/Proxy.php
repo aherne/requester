@@ -9,12 +9,16 @@ use Lucinda\URL\Connection\Single as Connection;
  */
 final class Proxy
 {
+    /**
+     * Client connection retained for this operation
+     */
     private Connection $connection;
 
     /**
      * Sets connection to perform operations on.
      *
-     * @param Connection $connection
+     * @param Connection $connection Client connection retained for this
+     * operation
      */
     public function __construct(Connection $connection)
     {
@@ -24,24 +28,27 @@ final class Proxy
     /**
      * Sets proxy connection information
      *
-     * @param string $ip
-     * @param int $port
-     * @return void
+     * @param string $ip Proxy server address used by the outgoing request
+     * @param int $port Port used to connect to the server
+     * @return void No return value
      */
     public function setHost(string $ip, int $port): void
     {
-        $this->connection->setOption(CURLOPT_PROXY, $ip.":".$port);
+        $this->connection->setOption(CURLOPT_PROXY, $ip . ":" . $port);
     }
 
     /**
      * Set proxy authentication credentials
      *
-     * @param string $username
-     * @param string $password
-     * @return void
+     * @param string $username User name supplied for authentication
+     * @param string $password Secret used to authenticate the connection
+     * @return void No return value
      */
     public function setAuthentication(string $username, string $password): void
     {
-        $this->connection->setOption(CURLOPT_PROXYUSERPWD, $username.':'.$password);
+        $this->connection->setOption(
+            CURLOPT_PROXYUSERPWD,
+            $username . ':' . $password
+        );
     }
 }

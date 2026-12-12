@@ -5,7 +5,7 @@ namespace Test\Lucinda\URL\Connection;
 use Lucinda\UnitTest\Result;
 use Lucinda\URL\Connection\Multi;
 use Lucinda\URL\Connection\Single;
-use Lucinda\URL\Request\Exception;
+use Lucinda\URL\Exceptions\Request\Exception;
 
 class MultiTest
 {
@@ -45,22 +45,28 @@ class MultiTest
         ob_start();
         $responses = $multi->execute();
         ob_end_clean();
-        return new Result(array_values($responses)[0] === "", "tested disabled returned content");
+        return new Result(
+            array_values($responses)[0] === "",
+            "tested disabled returned content"
+        );
     }
 
 
     public function execute()
     {
         $first = new Single();
-        $first->setOption(CURLOPT_URL, RECEIVER_HTTP."?multi=first");
+        $first->setOption(CURLOPT_URL, RECEIVER_HTTP . "?multi=first");
         $first->setOption(CURLOPT_RETURNTRANSFER, true);
         $second = new Single();
-        $second->setOption(CURLOPT_URL, RECEIVER_HTTP."?multi=second");
+        $second->setOption(CURLOPT_URL, RECEIVER_HTTP . "?multi=second");
         $second->setOption(CURLOPT_RETURNTRANSFER, true);
         $multi = new Multi();
         $multi->add($first);
         $multi->add($second);
         $responses = $multi->execute();
-        return new Result(count($responses) === 2, "tested multiple connection execution");
+        return new Result(
+            count($responses) === 2,
+            "tested multiple connection execution"
+        );
     }
 }

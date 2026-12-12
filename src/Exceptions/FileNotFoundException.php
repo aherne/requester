@@ -1,6 +1,6 @@
 <?php
 
-namespace Lucinda\URL;
+namespace Lucinda\URL\Exceptions;
 
 /**
  * Exception thrown when file referenced wasn't found

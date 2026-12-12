@@ -4,7 +4,7 @@ namespace Test\Lucinda\URL;
 
 use Lucinda\URL\MultiRequest;
 use Lucinda\URL\Request;
-use Lucinda\URL\Request\Exception as RequestException;
+use Lucinda\URL\Exceptions\Request\Exception as RequestException;
 use Lucinda\UnitTest\Result;
 
 class MultiRequestTest
@@ -27,7 +27,11 @@ class MultiRequestTest
             $this->object->add(new Request($url));
         }
         $property = new \ReflectionProperty(MultiRequest::class, "children");
-        return new Result(count($property->getValue($this->object)) === count(self::URLS_TESTED));
+        return new Result(
+            count(
+                $property->getValue($this->object)
+            ) === count(self::URLS_TESTED)
+        );
     }
 
 
@@ -40,7 +44,10 @@ class MultiRequestTest
             $this->object->setCustomOption(CURLMOPT_PIPELINING, 0);
             $output[] = new Result(false, "covered multi option was accepted");
         } catch (RequestException) {
-            $output[] = new Result(true, "tested covered multi option rejection");
+            $output[] = new Result(
+                true,
+                "tested covered multi option rejection"
+            );
         }
         return $output;
     }
@@ -48,8 +55,14 @@ class MultiRequestTest
     public function setReturnTransfer()
     {
         $this->object->setReturnTransfer(true);
-        $property = new \ReflectionProperty(MultiRequest::class, "returnTransfer");
-        return new Result($property->getValue($this->object) === true, "tested return-transfer state");
+        $property = new \ReflectionProperty(
+            MultiRequest::class,
+            "returnTransfer"
+        );
+        return new Result(
+            $property->getValue($this->object) === true,
+            "tested return-transfer state"
+        );
     }
 
 
@@ -58,29 +71,43 @@ class MultiRequestTest
         $output = [];
         $results = $this->object->execute();
 
-        $i=0;
+        $i = 0;
         foreach ($results as $response) {
-            $output[] = new Result($response->getStatusCode()==200 && $response->getURL()==self::URLS_TESTED[$i]);
+            $output[] = new Result(
+                $response->getStatusCode() == 200
+                    && $response->getURL() == self::URLS_TESTED[$i]
+            );
             $i++;
         }
 
         $durationRequest = new MultiRequest();
-        $durationRequest->add(new Request(RECEIVER_HTTP."?delay=20"));
+        $durationRequest->add(new Request(RECEIVER_HTTP . "?delay=20"));
         $durationResponse = array_values($durationRequest->execute())[0];
-        $output[] = new Result($durationResponse->getDuration() >= 20, "tested response duration");
+        $output[] = new Result(
+            $durationResponse->getDuration() >= 20,
+            "tested response duration"
+        );
 
         $headerRequest = new MultiRequest();
-        $headerRequest->add(new Request(RECEIVER_HTTP."?redirect=1&duplicate_headers=1"));
+        $headerRequest->add(
+            new Request(RECEIVER_HTTP . "?redirect=1&duplicate_headers=1")
+        );
         $headerResponse = array_values($headerRequest->execute(1))[0];
         $headers = $headerResponse->getHeaders();
         $output[] = new Result(
-            $headers["Warning"] === ["199 requester first", "299 requester second"]
+            $headers["Warning"] === [
+                "199 requester first",
+                "299 requester second"
+            ]
             && !isset($headers["X-Redirect-Hop"]),
             "tested final repeated headers"
         );
 
         $emptyRequest = new MultiRequest();
-        $output[] = new Result($emptyRequest->execute() === [], "tested empty multi-request");
+        $output[] = new Result(
+            $emptyRequest->execute() === [],
+            "tested empty multi-request"
+        );
 
         $noBodyRequest = new MultiRequest();
         $noBodyRequest->add(new Request(RECEIVER_HTTP));
@@ -101,7 +128,10 @@ class MultiRequestTest
             $invalidRequest->execute();
             $output[] = new Result(false, "invalid child request was accepted");
         } catch (RequestException) {
-            $output[] = new Result(true, "tested invalid child request rejection");
+            $output[] = new Result(
+                true,
+                "tested invalid child request rejection"
+            );
         }
         return $output;
     }

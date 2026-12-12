@@ -1,6 +1,6 @@
 <?php
 
-namespace Test\Lucinda\URL;
+namespace Test\Lucinda\URL\Exceptions;
 
 class FileNotFoundExceptionTest
 {

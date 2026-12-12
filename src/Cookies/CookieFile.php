@@ -2,6 +2,8 @@
 
 namespace Lucinda\URL\Cookies;
 
+use Lucinda\URL\Exceptions\Cookies\CookieFileException;
+
 /**
  * Encapsulates cookie encryption/decryption for CURLOPT_COOKIEFILE and
  * CURLOPT_COOKIEJAR files
@@ -17,10 +19,11 @@ final class CookieFile implements CookieParser
     {
         $domain = $cookie->getDomain() ?: "localhost";
         if ($cookie->isSecuredByHttpHeaders()) {
-            $domain = "#HttpOnly_".$domain;
+            $domain = "#HttpOnly_" . $domain;
         }
 
-        $expiresAt = $cookie->getMaxAge() === 0 ? 0 : time()+$cookie->getMaxAge();
+        $expiresAt = $cookie->getMaxAge() === 0 ? 0 : time() + $cookie
+            ->getMaxAge();
         return implode(
             "\t",
             [
@@ -65,7 +68,7 @@ final class CookieFile implements CookieParser
         }
 
         $expiresAt = (int) $parts[4];
-        $cookieObject->setMaxAge($expiresAt === 0 ? 0 : $expiresAt-time());
+        $cookieObject->setMaxAge($expiresAt === 0 ? 0 : $expiresAt - time());
         return $cookieObject;
     }
 }

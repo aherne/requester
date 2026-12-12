@@ -2,6 +2,7 @@
 
 namespace Lucinda\URL;
 
+use Lucinda\URL\Exceptions\FileNotFoundException;
 use Lucinda\URL\Connection\Single as Connection;
 use Lucinda\URL\Cookies\Cookie;
 use Lucinda\URL\Cookies\CookieFile;
@@ -11,8 +12,13 @@ use Lucinda\URL\Cookies\CookieFile;
  */
 final class Cookies
 {
+    /**
+     * Client connection retained for this operation
+     */
     private Connection $connection;
     /**
+     * Cookie files queued for loading into the associated cURL connection
+     *
      * @var string[]
      */
     private array $filesToRead = [];
@@ -20,7 +26,8 @@ final class Cookies
     /**
      * Sets connection to perform operations on.
      *
-     * @param Connection $connection
+     * @param Connection $connection Client connection retained for this
+     * operation
      */
     public function __construct(Connection $connection)
     {
@@ -38,8 +45,9 @@ final class Cookies
     /**
      * Sets file to read cookies from
      *
-     * @param  string $file
-     * @throws FileNotFoundException
+     * @param string $file File or stream selected for this operation
+     * @throws FileNotFoundException If the selected file is missing or cannot
+     * be read
      */
     public function setFileToRead(string $file): void
     {
@@ -55,8 +63,9 @@ final class Cookies
     /**
      * Sets file to write cookies to automatically after Request is destructed
      *
-     * @param  string $file
-     * @throws FileNotFoundException
+     * @param string $file File or stream selected for this operation
+     * @throws FileNotFoundException If the selected file is missing or cannot
+     * be read
      */
     public function setFileToWrite(string $file): void
     {
@@ -67,20 +76,26 @@ final class Cookies
     }
 
     /**
-     * Adds cookie held in memory, to be written to container file identified by setFileToWrite method
+     * Adds cookie held in memory, to be written to container file identified by
+     * setFileToWrite method
      *
-     * @param Cookie $cookie
+     * @param Cookie $cookie Cookie value or definition being parsed, persisted
+     * or serialized
      */
     public function write(Cookie $cookie): void
     {
         $cookieFile = new CookieFile();
-        $this->connection->setOption(CURLOPT_COOKIELIST, $cookieFile->encrypt($cookie));
+        $this->connection->setOption(
+            CURLOPT_COOKIELIST,
+            $cookieFile->encrypt($cookie)
+        );
     }
 
     /**
      * Gets all cookies in memory
      *
-     * @return Cookie[]
+     * @return Cookie[] Whether all retained cookies or response-header blocks
+     * are selected
      */
     public function getAll(): array
     {
@@ -94,7 +109,8 @@ final class Cookies
     }
 
     /**
-     * Writes all known cookies to container file identified by setFileToWrite method
+     * Writes all known cookies to container file identified by setFileToWrite
+     * method
      */
     public function flushAll(): void
     {
@@ -102,7 +118,8 @@ final class Cookies
     }
 
     /**
-     * Reloads all cookies from container file identified by setFileToRead method
+     * Reloads all cookies from container file identified by setFileToRead
+     * method
      */
     public function reloadAll(): void
     {

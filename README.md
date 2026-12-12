@@ -4,6 +4,13 @@ Lightweight, object-oriented HTTP client built directly on PHP's cURL extension.
 It supports single requests, concurrent requests, shared cURL state, file
 transfers, cookies, proxies, custom TLS configuration, and transfer progress.
 
+## Basic input and output
+
+![HTTP client request.](docs/diagrams/readme-flow.svg)
+
+Configure a Request and execute it to obtain a Response. HTTP 4xx/5xx remain
+responses; transport and configuration failures use named exceptions.
+
 ## Requirements
 
 - PHP 8.1 or newer
@@ -122,8 +129,8 @@ argument is zero.
 ### TLS and Client Certificates
 
 HTTPS requests use libcurl's configured system trust store by default. Call
-`setSSL()` only when a custom certificate authority bundle or client
-certificate is required:
+`setSSL()` only when a custom certificate authority bundle or client certificate
+is required:
 
 ```php
 $ssl = $request->setSSL("/path/to/ca-bundle.pem");
@@ -166,9 +173,9 @@ $requests->add(new Request("https://example.com/teams"));
 $responses = $requests->execute(timeout: 10_000);
 ```
 
-Available pipelining modes are `DISABLED`, `HTTP1`, `HTTP2`, and
-`HTTP1_HTTP2`. Multi-handle options not covered by the API can be configured
-with `setCustomOption()`.
+Available pipelining modes are `DISABLED`, `HTTP1`, `HTTP2`, and `HTTP1_HTTP2`.
+Multi-handle options not covered by the API can be configured with
+`setCustomOption()`.
 
 ## Shared Request State
 
@@ -286,15 +293,21 @@ by cURL instead of returned. The same setting is available on `MultiRequest`.
 
 ## Error Handling
 
-The API uses three exception types:
+The API uses five exception types:
 
-- `Lucinda\URL\Request\Exception` for invalid request configuration and cURL
+- `Lucinda\URL\Exceptions\Request\Exception` for invalid request configuration and cURL
   options.
-- `Lucinda\URL\Response\Exception` for transport or response retrieval errors.
-- `Lucinda\URL\FileNotFoundException` for missing local files.
+- `Lucinda\URL\Exceptions\Response\Exception` for transport or response retrieval errors.
+- `Lucinda\URL\Exceptions\FileNotFoundException` for missing local files.
 
 HTTP error statuses are not exceptions. Inspect `Response::getStatusCode()` to
 apply application-specific handling for 4xx and 5xx responses.
+
+Malformed cookie data uses
+`Lucinda\URL\Exceptions\Cookies\CookieFileException` for a Netscape cookie
+file entry and `Lucinda\URL\Exceptions\Cookies\CookieHeaderException` for a
+Set-Cookie response header. Both preserve the `InvalidArgumentException`
+catch contract and any wrapped cause.
 
 ## Extension Policy
 
@@ -309,9 +322,18 @@ composer install
 php test.php
 ```
 
-The integration suite starts a local HTTPS receiver. It requires the OpenSSL
-command-line executable and generates a short-lived CA, client certificate, and
-encrypted private key in a temporary runtime directory. Generated credentials
-are deleted after the run and are not stored in the repository.
+The integration suite starts a private local HTTP receiver. It requires the
+OpenSSL command-line executable and generates a short-lived CA, client
+certificate, and encrypted private key in a temporary runtime directory.
+Generated credentials are deleted after the run and are not stored in the
+repository.
 
 Set `OPENSSL_BINARY` when OpenSSL is not available as `openssl` on `PATH`.
+
+Two execution scenarios also contact external HTTPS endpoints. They need
+outbound HTTPS access in addition to the local receiver. The single-request
+scenario accepts `REQUESTER_TEST_HTTPS_URL` as an endpoint override.
+
+Test classes mirror `src/` in `tests/`. Documented HTTP-server and certificate
+utilities live in `tests_support/` under `Test\Lucinda\URL\Support`. Static
+configuration and payloads live in `tests_config/`.

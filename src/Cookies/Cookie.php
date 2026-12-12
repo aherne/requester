@@ -7,20 +7,44 @@ namespace Lucinda\URL\Cookies;
  */
 final class Cookie
 {
+    /**
+     * Name identifying the selected entry
+     */
     private string $name;
+    /**
+     * Value associated with the selected entry
+     */
     private string $value;
+    /**
+     * Maximum cache lifetime in seconds
+     */
     private int $maxAge = 0;
+    /**
+     * Filesystem path inspected or loaded by this operation
+     */
     private string $path = "/";
+    /**
+     * Host scope used when sending or persisting this cookie
+     */
     private string $domain = "";
+    /**
+     * Whether the cookie or transport policy also covers subdomains
+     */
     private bool $includeSubdomains = false;
+    /**
+     * Whether the cookie is restricted to HTTPS requests
+     */
     private bool $isSecuredByHttps = false;
+    /**
+     * Whether the cookie is hidden from browser script access
+     */
     private bool $isSecuredByHttpHeaders = false;
 
     /**
      * Sets up cookie by name and value
      *
-     * @param string $name
-     * @param string $value
+     * @param string $name Name identifying the selected entry
+     * @param string $value Value associated with the selected entry
      */
     public function __construct(string $name, string $value)
     {
@@ -31,7 +55,7 @@ final class Cookie
     /**
      * Gets cookie name
      *
-     * @return string
+     * @return string Name identifying the selected entry
      */
     public function getName(): string
     {
@@ -41,7 +65,7 @@ final class Cookie
     /**
      * Gets cookie value
      *
-     * @return string
+     * @return string Value associated with the selected entry
      */
     public function getValue(): string
     {
@@ -51,7 +75,7 @@ final class Cookie
     /**
      * Sets path on the server in which the cookie will be available on.
      *
-     * @param string $path
+     * @param string $path Filesystem path inspected or loaded by this operation
      */
     public function setPath(string $path): void
     {
@@ -61,7 +85,7 @@ final class Cookie
     /**
      * Gets path on the server in which the cookie will be available on.
      *
-     * @return string
+     * @return string Filesystem path inspected or loaded by this operation
      */
     public function getPath(): string
     {
@@ -71,7 +95,8 @@ final class Cookie
     /**
      * Sets (sub)domain that the cookie is available to.
      *
-     * @param string $domain
+     * @param string $domain Host scope used when sending or persisting this
+     * cookie
      */
     public function setDomain(string $domain): void
     {
@@ -81,7 +106,8 @@ final class Cookie
     /**
      * Gets domain that the cookie is available to.
      *
-     * @return string|NULL
+     * @return string | NULL Host scope used when sending or persisting this
+     * cookie
      */
     public function getDomain(): ?string
     {
@@ -91,8 +117,9 @@ final class Cookie
     /**
      * Sets whether subdomains should be available
      *
-     * @param  bool $includeSubdomains
-     * @return void
+     * @param bool $includeSubdomains Whether the cookie or transport policy
+     * also covers subdomains
+     * @return void No return value
      */
     public function setSubdomainsIncluded(bool $includeSubdomains): void
     {
@@ -102,7 +129,8 @@ final class Cookie
     /**
      * Gets whether subdomains should be available for cookie
      *
-     * @return bool
+     * @return bool Whether the cookie or transport policy also covers
+     * subdomains
      */
     public function isSubdomainsIncluded(): bool
     {
@@ -112,7 +140,7 @@ final class Cookie
     /**
      * Sets number of seconds by which cookie expires
      *
-     * @param int $maxAge
+     * @param int $maxAge Maximum cache lifetime in seconds
      */
     public function setMaxAge(int $maxAge): void
     {
@@ -122,7 +150,7 @@ final class Cookie
     /**
      * Gets number of seconds by which cookie expires
      *
-     * @return int
+     * @return int Maximum cache lifetime in seconds
      */
     public function getMaxAge(): int
     {
@@ -140,7 +168,7 @@ final class Cookie
     /**
      * Gets whether cookies are available only if protocol is Https
      *
-     * @return bool
+     * @return bool Whether the cookie is restricted to HTTPS requests
      */
     public function isSecuredByHttps(): bool
     {
@@ -158,7 +186,7 @@ final class Cookie
     /**
      * Gets whether cookies are not available to client via JavaScript
      *
-     * @return bool
+     * @return bool Whether the cookie is hidden from browser script access
      */
     public function isSecuredByHttpHeaders(): bool
     {

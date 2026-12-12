@@ -8,8 +8,8 @@ use Lucinda\URL\Request\Method;
 use Lucinda\URL\Request\Proxy;
 use Lucinda\URL\Cookies\Cookie;
 use Lucinda\URL\Connection\Single as Connection;
-use Lucinda\URL\Request\Exception as RequestException;
-use Lucinda\URL\Response\Exception as ResponseException;
+use Lucinda\URL\Exceptions\Request\Exception as RequestException;
+use Lucinda\URL\Exceptions\Response\Exception as ResponseException;
 use Lucinda\URL\Request\SSL;
 
 class RequestTest
@@ -22,7 +22,7 @@ class RequestTest
         $response = $request->execute();
         $payload = json_decode($response->getBody(), true);
         $output[] = new Result(
-            $response->getStatusCode() == 200 && $payload["body"]=="OK",
+            $response->getStatusCode() == 200 && $payload["body"] == "OK",
             "tested valid URL"
         );
 
@@ -41,16 +41,20 @@ class RequestTest
         $output = [];
         $request = new Request(RECEIVER_HTTP);
         $request->setMethod(Method::POST);
-        $request->setParameters(["a"=>"b", "c"=>"d"]);
+        $request->setParameters(["a" => "b", "c" => "d"]);
         $response = $request->execute();
         $payload = json_decode($response->getBody(), true);
-        $output[] = new Result($payload["server"]["REQUEST_METHOD"]=="POST", "tested POST");
+        $output[] = new Result(
+            $payload["server"]["REQUEST_METHOD"] == "POST",
+            "tested POST"
+        );
 
         $request->setMethod(Method::GET);
         $response = $request->execute();
         $payload = json_decode($response->getBody(), true);
         $output[] = new Result(
-            $payload["server"]["REQUEST_METHOD"]=="GET" && $payload["request"]===[],
+            $payload["server"]["REQUEST_METHOD"] == "GET"
+                && $payload["request"] === [],
             "tested POST to GET reset"
         );
 
@@ -64,7 +68,10 @@ class RequestTest
         $request->setMethod(Method::PATCH);
         $response = $request->execute();
         $payload = json_decode($response->getBody(), true);
-        $output[] = new Result($payload["server"]["REQUEST_METHOD"] === "PATCH", "tested custom method");
+        $output[] = new Result(
+            $payload["server"]["REQUEST_METHOD"] === "PATCH",
+            "tested custom method"
+        );
         return $output;
     }
 
@@ -72,13 +79,16 @@ class RequestTest
     public function setParameters()
     {
         $output = [];
-        $parameters = ["a"=>"b", "c"=>"d"];
+        $parameters = ["a" => "b", "c" => "d"];
         $request = new Request(RECEIVER_HTTP);
         $request->setMethod(Method::POST);
         $request->setParameters($parameters);
         $response = $request->execute();
         $payload = json_decode($response->getBody(), true);
-        $output[] = new Result($payload["request"] == $parameters, "tested POST parameters");
+        $output[] = new Result(
+            $payload["request"] == $parameters,
+            "tested POST parameters"
+        );
 
         try {
             $invalidRequest = new Request(RECEIVER_HTTP);
@@ -112,13 +122,16 @@ class RequestTest
     public function setRaw()
     {
         $output = [];
-        $parameters = ["a"=>"b", "c"=>"d"];
+        $parameters = ["a" => "b", "c" => "d"];
         $request = new Request(RECEIVER_HTTP);
         $request->setMethod(Method::PUT);
         $request->setRaw(http_build_query($parameters));
         $response = $request->execute();
         $payload = json_decode($response->getBody(), true);
-        $output[] = new Result($payload["request"] == http_build_query($parameters), "tested PUT body");
+        $output[] = new Result(
+            $payload["request"] == http_build_query($parameters),
+            "tested PUT body"
+        );
 
         try {
             $invalidRequest = new Request(RECEIVER_HTTP);
@@ -138,7 +151,7 @@ class RequestTest
         $headers = $request->setHeaders();
         $headers->addCookie(new Cookie("key", "value"));
         $headers->addCookie(new Cookie("second", "cookie"));
-        $modifiedSince = time()+10;
+        $modifiedSince = time() + 10;
         $headers->setIfModifiedSince($modifiedSince);
         $headers->setReferer("http://www.example.com");
         $headers->setUserAgent("Google Chrome");
@@ -150,11 +163,13 @@ class RequestTest
         $output = [];
         $output[] = new Result(
             $receivedHeaders["Cookie"] == "key=value; second=cookie" &&
-            strtotime($receivedHeaders["If-Modified-Since"]) == $modifiedSince &&
-            $receivedHeaders["Referer"]=="http://www.example.com" &&
-            $receivedHeaders["User-Agent"]=="Google Chrome" &&
-            $receivedHeaders["Content-Type"]=="application/json" &&
-            $receivedHeaders["X-Requester-Test"]=="first",
+            strtotime(
+                $receivedHeaders["If-Modified-Since"]
+            ) == $modifiedSince &&
+            $receivedHeaders["Referer"] == "http://www.example.com" &&
+            $receivedHeaders["User-Agent"] == "Google Chrome" &&
+            $receivedHeaders["Content-Type"] == "application/json" &&
+            $receivedHeaders["X-Requester-Test"] == "first",
             "tested accumulated headers"
         );
 
@@ -172,12 +187,17 @@ class RequestTest
     {
         $output = [];
         $request = new Request(RECEIVER_HTTPS);
-        $output[] = new Result($request->setSSL(TEST_CA_CERTIFICATE) instanceof SSL, "tested CA bundle");
+        $output[] = new Result(
+            $request->setSSL(TEST_CA_CERTIFICATE) instanceof SSL,
+            "tested CA bundle"
+        );
 
         try {
-            (new Request(RECEIVER_HTTPS))->setSSL(RECEIVER_FOLDER."/missing-ca.pem");
+            (new Request(
+                RECEIVER_HTTPS
+            ))->setSSL(RECEIVER_FOLDER . "/missing-ca.pem");
             $output[] = new Result(false, "missing CA bundle was accepted");
-        } catch (\Lucinda\URL\FileNotFoundException) {
+        } catch (\Lucinda\URL\Exceptions\FileNotFoundException) {
             $output[] = new Result(true, "tested missing CA bundle rejection");
         }
 
@@ -185,7 +205,10 @@ class RequestTest
             $invalidRequest = new Request(RECEIVER_HTTP);
             $invalidRequest->setSSL(TEST_CA_CERTIFICATE);
             $invalidRequest->prepare();
-            $output[] = new Result(false, "SSL configuration on HTTP was accepted");
+            $output[] = new Result(
+                false,
+                "SSL configuration on HTTP was accepted"
+            );
         } catch (RequestException) {
             $output[] = new Result(true, "tested SSL on HTTP rejection");
         }
@@ -226,14 +249,27 @@ class RequestTest
         $request = new Request(RECEIVER_HTTPS);
         $request->prepare();
         $property = new \ReflectionProperty(Request::class, "isSSL");
-        $output[] = new Result(!$property->getValue($request), "tested system CA trust by default");
+        $output[] = new Result(
+            !$property->getValue($request),
+            "tested system CA trust by default"
+        );
 
-        foreach ([[-1, 1000, "negative redirect limit"], [0, -1, "negative timeout"]] as $scenario) {
+        foreach (
+            [
+                [-1, 1000, "negative redirect limit"],
+                [0, -1, "negative timeout"]
+            ] as $scenario
+        ) {
             try {
-                (new Request(RECEIVER_HTTP))->prepare($scenario[0], $scenario[1]);
-                $output[] = new Result(false, $scenario[2]." was accepted");
+                (new Request(
+                    RECEIVER_HTTP
+                ))->prepare($scenario[0], $scenario[1]);
+                $output[] = new Result(false, $scenario[2] . " was accepted");
             } catch (RequestException) {
-                $output[] = new Result(true, "tested ".$scenario[2]." rejection");
+                $output[] = new Result(
+                    true,
+                    "tested " . $scenario[2] . " rejection"
+                );
             }
         }
 
@@ -251,7 +287,10 @@ class RequestTest
         $request = new Request(RECEIVER_HTTP);
         $request->setReturnTransfer(false);
         $property = new \ReflectionProperty(Request::class, "returnTransfer");
-        return new Result($property->getValue($request) === false, "tested return-transfer state");
+        return new Result(
+            $property->getValue($request) === false,
+            "tested return-transfer state"
+        );
     }
 
     public function execute()
@@ -263,7 +302,10 @@ class RequestTest
         $request->setReturnTransfer(true);
         $response = $request->execute();
         $payload = json_decode($response->getBody(), true);
-        $output[] = new Result($response->getStatusCode() == 200 && $payload["body"]=="OK", "tested HTTP");
+        $output[] = new Result(
+            $response->getStatusCode() == 200 && $payload["body"] == "OK",
+            "tested HTTP"
+        );
 
         // perform a HTTP request
         $request = new Request(RECEIVER_HTTP);
@@ -271,17 +313,26 @@ class RequestTest
         ob_start();
         $response = $request->execute();
         ob_end_clean();
-        $output[] = new Result($response->getStatusCode() == 200 && $response->getBody()=="1", "tested HTTP no body");
+        $output[] = new Result(
+            $response->getStatusCode() == 200 && $response->getBody() == "1",
+            "tested HTTP no body"
+        );
 
         // perform a HTTPs request
         $request = new Request(RECEIVER_HTTPS);
         $response = $request->execute();
         $payload = json_decode($response->getBody(), true);
-        $output[] = new Result($response->getStatusCode() == 200 && $payload["body"]=="OK", "tested HTTPS");
+        $output[] = new Result(
+            $response->getStatusCode() == 200 && $payload["body"] == "OK",
+            "tested HTTPS"
+        );
 
-        $request = new Request(RECEIVER_HTTP."?redirect=1");
+        $request = new Request(RECEIVER_HTTP . "?redirect=1");
         $response = $request->execute();
-        $output[] = new Result($response->getStatusCode() === 302, "tested redirects disabled");
+        $output[] = new Result(
+            $response->getStatusCode() === 302,
+            "tested redirects disabled"
+        );
 
         try {
             (new Request("http://127.0.0.1:1/"))->execute(0, 100);

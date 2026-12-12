@@ -2,7 +2,7 @@
 
 namespace Lucinda\URL\Request;
 
-use Lucinda\URL\FileNotFoundException;
+use Lucinda\URL\Exceptions\FileNotFoundException;
 use Lucinda\URL\Connection\Single as Connection;
 
 /**
@@ -11,16 +11,24 @@ use Lucinda\URL\Connection\Single as Connection;
 final class Parameters
 {
     /**
+     * Outgoing request values serialized into a query string or form body
+     *
      * @var array<string,mixed>
      */
     private array $parameters = [];
+    /**
+     * Client connection retained for this operation
+     */
     private Connection $connection;
 
     /**
-     * Sets connection to perform operations on. Optionally includes key-value set of POST parameters to add already.
+     * Sets connection to perform operations on. Optionally includes key-value
+     * set of POST parameters to add already.
      *
-     * @param Connection          $connection
-     * @param array<string,mixed> $parameters
+     * @param Connection $connection Client connection retained for this
+     * operation
+     * @param array<string, mixed> $parameters Outgoing request values
+     * serialized into a query string or form body
      */
     public function __construct(Connection $connection, array $parameters = [])
     {
@@ -32,10 +40,12 @@ final class Parameters
     }
 
     /**
-     * Adds a POST parameter by key and value (to be accessible as $_POST in response)
+     * Adds a POST parameter by key and value (to be accessible as $_POST in
+     * response)
      *
-     * @param string                  $key
-     * @param int|string|array<mixed> $value
+     * @param string $key Lookup key used to select the stored entry
+     * @param int | string | array<mixed> $value Value associated with the
+     * selected entry
      */
     public function add(string $key, int|string|array $value): void
     {
@@ -44,12 +54,14 @@ final class Parameters
     }
 
     /**
-     * Adds a POST parameter by key and file path/name (to be accessible as $_FILES in response)
+     * Adds a POST parameter by key and file path/name (to be accessible as
+     * $_FILES in response)
      *
-     * @param  string $key
-     * @param  string $path
-     * @param  string $name
-     * @throws FileNotFoundException
+     * @param string $key Lookup key used to select the stored entry
+     * @param string $path Filesystem path inspected or loaded by this operation
+     * @param string $name Name identifying the selected entry
+     * @throws FileNotFoundException If the selected file is missing or cannot
+     * be read
      */
     public function addFile(string $key, string $path, string $name = ""): void
     {

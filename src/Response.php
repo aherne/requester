@@ -2,7 +2,7 @@
 
 namespace Lucinda\URL;
 
-use Lucinda\URL\Response\Exception as ResponseException;
+use Lucinda\URL\Exceptions\Response\Exception as ResponseException;
 use Lucinda\URL\Connection\Single as Connection;
 
 /**
@@ -11,18 +11,35 @@ use Lucinda\URL\Connection\Single as Connection;
 final class Response
 {
     private const COVERED_OPTIONS = [
-        CURLINFO_TOTAL_TIME=>"setDuration",
-        CURLINFO_RESPONSE_CODE=>"setStatusCode",
-        CURLINFO_EFFECTIVE_URL=>"setURL"
+        CURLINFO_TOTAL_TIME => "setDuration",
+        CURLINFO_RESPONSE_CODE => "setStatusCode",
+        CURLINFO_EFFECTIVE_URL => "setURL"
     ];
 
+    /**
+     * Executed connection retained for response metadata lookups
+     */
     private Connection $connection;
 
+    /**
+     * Effective URL reported after request execution
+     */
     private string $url;
+    /**
+     * Elapsed transfer duration reported by cURL
+     */
     private int $duration;
+    /**
+     * HTTP status reported by the remote server
+     */
     private int $responseCode;
+    /**
+     * Response bytes captured from request execution
+     */
     private string $body;
     /**
+     * Final response headers after redirect hops are discarded
+     *
      * @var array<string,string|string[]>
      */
     private array $headers;
@@ -30,13 +47,20 @@ final class Response
     /**
      * Sets basic information, response body and headers
      *
-     * @param Connection           $connection
-     * @param string               $body
-     * @param array<string,string|string[]> $headers
-     * @param float                $duration
+     * @param Connection $connection Client connection retained for this
+     * operation
+     * @param string $body Response body emitted to the caller
+     * @param array<string, string | string[]> $headers Header values indexed by
+     * name
+     * @param float $duration Elapsed transfer duration reported by cURL, in
+     * seconds
      */
-    public function __construct(Connection $connection, string $body, array $headers, float $duration = 0)
-    {
+    public function __construct(
+        Connection $connection,
+        string $body,
+        array $headers,
+        float $duration = 0
+    ) {
         $this->connection = $connection;
 
         $this->setDuration($duration);
@@ -49,14 +73,18 @@ final class Response
     /**
      * Gets obscure CURLINFO not already covered by API.
      *
-     * @param  int $curlinfo Curlinfo option (eg: CURLINFO_PRIVATE)
-     * @return mixed
+     * @param int $curlinfo Curlinfo option (eg: CURLINFO_PRIVATE)
+     * @return mixed Additional cURL option retained for response metadata
+     * access
      * @throws ResponseException If option already covered
      */
     public function getCustomOption(int $curlinfo): mixed
     {
         if (isset(self::COVERED_OPTIONS[$curlinfo])) {
-            throw new ResponseException("Option already covered by ".self::COVERED_OPTIONS[$curlinfo]." method!");
+            throw new ResponseException(
+                "Option already covered by "
+                    . self::COVERED_OPTIONS[$curlinfo] . " method!"
+            );
         }
         return $this->connection->getOption($curlinfo);
     }
@@ -69,18 +97,22 @@ final class Response
     private function setDuration(float $duration): void
     {
         if ($duration > 0) {
-            $this->duration = (int) round($duration*1000);
+            $this->duration = (int) round($duration * 1000);
         } elseif (defined("CURLINFO_TOTAL_TIME_T")) {
-            $this->duration = (int) round($this->connection->getOption(CURLINFO_TOTAL_TIME_T)/1000);
+            $this->duration = (int) round(
+                $this->connection->getOption(CURLINFO_TOTAL_TIME_T) / 1000
+            );
         } else {
-            $this->duration = (int) round($this->connection->getOption(CURLINFO_TOTAL_TIME)*1000);
+            $this->duration = (int) round(
+                $this->connection->getOption(CURLINFO_TOTAL_TIME) * 1000
+            );
         }
     }
 
     /**
      * Gets total duration in milliseconds by whom response was received
      *
-     * @return int
+     * @return int Elapsed transfer duration reported by cURL
      */
     public function getDuration(): int
     {
@@ -92,13 +124,15 @@ final class Response
      */
     private function setStatusCode(): void
     {
-        $this->responseCode = $this->connection->getOption(CURLINFO_RESPONSE_CODE);
+        $this->responseCode = $this->connection->getOption(
+            CURLINFO_RESPONSE_CODE
+        );
     }
 
     /**
      * Gets response HTTP status code
      *
-     * @return int
+     * @return int HTTP status reported by the remote server
      */
     public function getStatusCode(): int
     {
@@ -116,7 +150,7 @@ final class Response
     /**
      * Gets url requested
      *
-     * @return string
+     * @return string Effective URL reported after request execution
      */
     public function getURL(): string
     {
@@ -126,7 +160,7 @@ final class Response
     /**
      * Sets response body
      *
-     * @param string $body
+     * @param string $body Response body emitted to the caller
      */
     private function setBody(string $body): void
     {
@@ -136,7 +170,7 @@ final class Response
     /**
      * Gets response body
      *
-     * @return string
+     * @return string Response bytes captured from request execution
      */
     public function getBody(): string
     {
@@ -146,7 +180,8 @@ final class Response
     /**
      * Sets response headers by name and value
      *
-     * @param array<string,string|string[]> $headers
+     * @param array<string, string | string[]> $headers Header values indexed by
+     * name
      */
     private function setHeaders(array $headers): void
     {
@@ -156,9 +191,11 @@ final class Response
     /**
      * Gets response headers by name and value
      *
-     * Headers occurring once are strings; repeated headers are ordered string arrays.
+     * Headers occurring once are strings; repeated headers are ordered string
+     * arrays.
      *
-     * @return array<string,string|string[]>
+     * @return array<string, string | string[]> Final response headers after
+     * redirect hops are discarded
      */
     public function getHeaders(): array
     {

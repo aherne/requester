@@ -2,11 +2,12 @@
 
 namespace Test\Lucinda\URL;
 
+use Test\Lucinda\URL\Support\FileTransferProgress;
 use Lucinda\URL\FileUpload;
-use Lucinda\URL\FileNotFoundException;
+use Lucinda\URL\Exceptions\FileNotFoundException;
 use Lucinda\URL\Connection\Single as Connection;
 use Lucinda\URL\Request\Method;
-use Lucinda\URL\Request\Exception as RequestException;
+use Lucinda\URL\Exceptions\Request\Exception as RequestException;
 use Lucinda\URL\Request\Proxy;
 use Lucinda\URL\Request\Headers;
 use Lucinda\URL\Request\SSL;
@@ -21,8 +22,10 @@ class FileUploadTest
 
     public function __construct()
     {
-        $this->sourceFilePath = dirname(__DIR__).DIRECTORY_SEPARATOR."composer.json";
-        $this->destinationFilePath = RECEIVER_FOLDER."/upload.json";
+        $this->sourceFilePath = dirname(
+            __DIR__
+        ) . DIRECTORY_SEPARATOR . "composer.json";
+        $this->destinationFilePath = RECEIVER_FOLDER . "/upload.json";
         $this->progressHandler = new FileTransferProgress();
         $this->object = new FileUpload(RECEIVER_HTTP);
     }
@@ -30,13 +33,27 @@ class FileUploadTest
     public function setMethod()
     {
         $this->object->setMethod(Method::PUT);
-        $property = new \ReflectionProperty(\Lucinda\URL\Request::class, "method");
-        $output = [new Result($property->getValue($this->object) === Method::PUT, "tested PUT method state")];
+        $property = new \ReflectionProperty(
+            \Lucinda\URL\Request::class,
+            "method"
+        );
+        $output = [
+            new Result(
+                $property->getValue($this->object) === Method::PUT,
+                "tested PUT method state"
+            )
+        ];
         try {
             (new FileUpload(RECEIVER_HTTP))->setMethod(Method::GET);
-            $output[] = new Result(false, "unsupported upload method was accepted");
+            $output[] = new Result(
+                false,
+                "unsupported upload method was accepted"
+            );
         } catch (RequestException) {
-            $output[] = new Result(true, "tested unsupported upload method rejection");
+            $output[] = new Result(
+                true,
+                "tested unsupported upload method rejection"
+            );
         }
         return $output;
     }
@@ -46,12 +63,22 @@ class FileUploadTest
     {
         $this->object->setFile($this->sourceFilePath);
         $property = new \ReflectionProperty(FileUpload::class, "fileHandle");
-        $output = [new Result(is_resource($property->getValue($this->object)), "tested upload source handle")];
+        $output = [
+            new Result(
+                is_resource($property->getValue($this->object)),
+                "tested upload source handle"
+            )
+        ];
         try {
-            (new FileUpload(RECEIVER_HTTP))->setFile(RECEIVER_FOLDER."/missing-upload.txt");
+            (new FileUpload(
+                RECEIVER_HTTP
+            ))->setFile(RECEIVER_FOLDER . "/missing-upload.txt");
             $output[] = new Result(false, "missing upload source was accepted");
         } catch (FileNotFoundException) {
-            $output[] = new Result(true, "tested missing upload source rejection");
+            $output[] = new Result(
+                true,
+                "tested missing upload source rejection"
+            );
         }
         return $output;
     }
@@ -60,7 +87,7 @@ class FileUploadTest
     public function setParameters()
     {
         try {
-            (new FileUpload(RECEIVER_HTTP))->setParameters(["a"=>"b"]);
+            (new FileUpload(RECEIVER_HTTP))->setParameters(["a" => "b"]);
             return new Result(false, "upload parameters were accepted");
         } catch (RequestException) {
             return new Result(true, "tested upload parameter rejection");
@@ -74,9 +101,15 @@ class FileUploadTest
         $object->setMethod(Method::POST);
         $object->setRaw(file_get_contents($this->sourceFilePath));
         $object->execute();
-        $json = json_decode(file_get_contents($this->destinationFilePath), true);
+        $json = json_decode(
+            file_get_contents($this->destinationFilePath),
+            true
+        );
         unlink($this->destinationFilePath);
-        return new Result($json["name"] == "lucinda/requester", "tested upload");
+        return new Result(
+            $json["name"] == "lucinda/requester",
+            "tested upload"
+        );
     }
 
 
@@ -101,7 +134,10 @@ class FileUploadTest
         $upload->setProgressHandler($progress);
         $upload->execute();
         unlink($this->destinationFilePath);
-        return new Result($progress->getChunks() !== [], "tested upload progress callback");
+        return new Result(
+            $progress->getChunks() !== [],
+            "tested upload progress callback"
+        );
     }
 
 
@@ -114,7 +150,10 @@ class FileUploadTest
             $upload = new FileUpload(RECEIVER_HTTP);
             $upload->setMethod(Method::PUT);
             $upload->prepare();
-            $output[] = new Result(false, "PUT upload without source was accepted");
+            $output[] = new Result(
+                false,
+                "PUT upload without source was accepted"
+            );
         } catch (RequestException) {
             $output[] = new Result(true, "tested missing PUT source rejection");
         }
@@ -125,9 +164,15 @@ class FileUploadTest
             $upload->setRaw("body");
             $upload->setFile($this->sourceFilePath);
             $upload->prepare();
-            $output[] = new Result(false, "POST upload with file handle was accepted");
+            $output[] = new Result(
+                false,
+                "POST upload with file handle was accepted"
+            );
         } catch (RequestException) {
-            $output[] = new Result(true, "tested file handle on POST rejection");
+            $output[] = new Result(
+                true,
+                "tested file handle on POST rejection"
+            );
         }
         return $output;
     }
@@ -138,48 +183,78 @@ class FileUploadTest
         $upload = new FileUpload();
         $upload->setURL(RECEIVER_HTTP);
         $property = new \ReflectionProperty(\Lucinda\URL\Request::class, "url");
-        return new Result($property->getValue($upload) === RECEIVER_HTTP, "tested inherited URL state");
+        return new Result(
+            $property->getValue($upload) === RECEIVER_HTTP,
+            "tested inherited URL state"
+        );
     }
 
     public function setProxy()
     {
-        return new Result($this->object->setProxy() instanceof Proxy, "tested inherited proxy configurator");
+        return new Result(
+            $this->object->setProxy() instanceof Proxy,
+            "tested inherited proxy configurator"
+        );
     }
 
 
     public function setHeaders()
     {
-        return new Result($this->object->setHeaders() instanceof Headers, "tested inherited header configurator");
+        return new Result(
+            $this->object->setHeaders() instanceof Headers,
+            "tested inherited header configurator"
+        );
     }
 
 
     public function setSSL()
     {
         $upload = new FileUpload(RECEIVER_HTTPS);
-        return new Result($upload->setSSL(TEST_CA_CERTIFICATE) instanceof SSL, "tested inherited SSL configurator");
+        return new Result(
+            $upload->setSSL(TEST_CA_CERTIFICATE) instanceof SSL,
+            "tested inherited SSL configurator"
+        );
     }
 
     public function setReturnTransfer()
     {
         $this->object->setReturnTransfer(true);
-        $property = new \ReflectionProperty(\Lucinda\URL\Request::class, "returnTransfer");
-        return new Result($property->getValue($this->object) === true, "tested inherited return-transfer state");
+        $property = new \ReflectionProperty(
+            \Lucinda\URL\Request::class,
+            "returnTransfer"
+        );
+        return new Result(
+            $property->getValue($this->object) === true,
+            "tested inherited return-transfer state"
+        );
     }
 
     public function execute()
     {
         $this->object->execute();
         $output = [];
-        $output[] = new Result(sizeof($this->progressHandler->getChunks())>0, "tested progress handler");
-        $json = json_decode(file_get_contents($this->destinationFilePath), true);
+        $output[] = new Result(
+            sizeof($this->progressHandler->getChunks()) > 0,
+            "tested progress handler"
+        );
+        $json = json_decode(
+            file_get_contents($this->destinationFilePath),
+            true
+        );
         unlink($this->destinationFilePath);
-        $output[] = new Result($json["name"] == "lucinda/requester", "tested upload");
+        $output[] = new Result(
+            $json["name"] == "lucinda/requester",
+            "tested upload"
+        );
         return $output;
     }
 
 
     public function getConnection()
     {
-        return new Result($this->object->getConnection() instanceof Connection, "tested inherited connection access");
+        return new Result(
+            $this->object->getConnection() instanceof Connection,
+            "tested inherited connection access"
+        );
     }
 }
