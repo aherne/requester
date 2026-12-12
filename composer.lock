@@ -4,21 +4,21 @@
         "Read more about it at https://getcomposer.org/doc/01-basic-usage.md#installing-dependencies",
         "This file is @generated automatically"
     ],
-    "content-hash": "b2bcff59999b8eb1509bbca2e97a7b20",
+    "content-hash": "64c09369569df96c7ed9d0d6bbb83121",
     "packages": [],
     "packages-dev": [
         {
             "name": "lucinda/unit-testing",
-            "version": "v2.0.8",
+            "version": "v3.0.1",
             "source": {
                 "type": "git",
                 "url": "https://github.com/aherne/unit-testing.git",
-                "reference": "3f6b5642c6834e2846a2ced1fbcbbed19ede413b"
+                "reference": "094589e5a082fb4bd7bb37b03a181ff0f18a9895"
             },
             "dist": {
                 "type": "zip",
-                "url": "https://api.github.com/repos/aherne/unit-testing/zipball/3f6b5642c6834e2846a2ced1fbcbbed19ede413b",
-                "reference": "3f6b5642c6834e2846a2ced1fbcbbed19ede413b",
+                "url": "https://api.github.com/repos/aherne/unit-testing/zipball/094589e5a082fb4bd7bb37b03a181ff0f18a9895",
+                "reference": "094589e5a082fb4bd7bb37b03a181ff0f18a9895",
                 "shasum": ""
             },
             "require": {
@@ -31,7 +31,8 @@
             "type": "library",
             "autoload": {
                 "psr-4": {
-                    "Lucinda\\UnitTest\\": "src/"
+                    "Lucinda\\UnitTest\\": "src/",
+                    "Test\\Lucinda\\UnitTest\\Support\\": "tests_support/"
                 }
             },
             "notification-url": "https://packagist.org/downloads/",
@@ -52,9 +53,9 @@
             ],
             "support": {
                 "issues": "https://github.com/aherne/unit-testing/issues",
-                "source": "https://github.com/aherne/unit-testing/tree/v2.0.8"
+                "source": "https://github.com/aherne/unit-testing/tree/v3.0.1"
             },
-            "time": "2026-12-07T15:23:10+00:00"
+            "time": "2026-12-12T10:59:23+00:00"
         }
     ],
     "aliases": [],
